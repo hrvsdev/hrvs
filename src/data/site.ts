@@ -10,7 +10,11 @@ export const site = {
   resume: "/resume.pdf",
 };
 
-export const socials = [{ label: "GitHub", href: "https://github.com/hrvsdev" }];
+export const socials = [
+  { label: "GitHub", href: "https://github.com/hrvsdev" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/hrvsdev/" },
+  { label: "X", href: "https://x.com/itsharshvyas" },
+];
 
 export const experience = [
   {
