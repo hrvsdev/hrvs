@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import Section from "../components/Section.astro";
 import { site, socials, experience, stack } from "../data/site";
 import { getProjects, getPosts, formatDate } from "../lib/content";
+import { optical } from "../lib/optical";
 
 const projects = await getProjects();
 const posts = await getPosts();
@@ -26,7 +27,7 @@ let section = 0;
 
 <Base jsonLd={jsonLd}>
   <section class="hero">
-    <h1 class="statement">
+    <h1 class="statement optical" style={optical("Harsh")}>
       <span class="reveal" style="--i: 1">Harsh Vyas is a web and mobile developer from India,</span>
       <span class="reveal muted" style="--i: 3">building fast, private and quietly delightful software.</span>
     </h1>
@@ -97,7 +98,7 @@ let section = 0;
   </Section>
 
   <Section id="stack" index={++section} title="Stack">
-    <p class="lede">
+    <p class="lede optical" style={optical("Mostly")}>
       Mostly front-end, on every screen. I reach for industry-standard tools that keep things pleasant for the people
       using the app <span class="muted">and the people maintaining it.</span>
     </p>
@@ -142,7 +143,7 @@ let section = 0;
   <Section id="contact" index={++section} title="Contact">
     <div class="contact">
       <p class="muted">Have an idea, a role, or just want to say hi?</p>
-      <a href={`mailto:${site.email}`} class="email">
+      <a href={`mailto:${site.email}`} class="email optical" style={optical(site.email)}>
         {site.email}
         <span class="arrow" aria-hidden="true">↗</span>
       </a>

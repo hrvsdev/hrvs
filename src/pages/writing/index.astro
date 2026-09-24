@@ -1,14 +1,16 @@
 ---
 import Base from "../../layouts/Base.astro";
 import { getPosts, formatDate } from "../../lib/content";
+import { optical } from "../../lib/optical";
 
 const posts = await getPosts();
+const heading = "Notes on building software.";
 ---
 
 <Base title="Writing" description="Notes on building fast, private software for web and mobile." og="writing">
   <header class="intro">
     <p class="mono muted">Writing</p>
-    <h1 class="title">Notes on building software.</h1>
+    <h1 class="title optical" style={optical(heading)}>{heading}</h1>
   </header>
 
   {

@@ -4,6 +4,7 @@ import { render } from "astro:content";
 import Base from "../../layouts/Base.astro";
 import { site } from "../../data/site";
 import { getProjects } from "../../lib/content";
+import { optical } from "../../lib/optical";
 
 export async function getStaticPaths() {
   const projects = await getProjects();
@@ -34,8 +35,10 @@ const jsonLd = {
     <header class="intro">
       <a href={`/#${id}`} class="mono muted link back">← Index</a>
       <p class="mono muted">Work / {String(index).padStart(2, "0")}</p>
-      <h1 class="title" style={`view-transition-name: project-${id}`}>{data.name}</h1>
-      <p class="summary muted">{data.summary}</p>
+      <h1 class="title optical" style={{ ...optical(data.name), "view-transition-name": `project-${id}` }}>
+        {data.name}
+      </h1>
+      <p class="summary muted optical" style={optical(data.summary)}>{data.summary}</p>
     </header>
 
     <dl class="meta">
@@ -88,7 +91,7 @@ const jsonLd = {
 
     <a href={`/work/${next.id}`} class="next">
       <span class="mono muted">Next project</span>
-      <span class="next-name">{next.data.name} →</span>
+      <span class="next-name optical" style={optical(next.data.name)}>{next.data.name} →</span>
     </a>
   </article>
 </Base>

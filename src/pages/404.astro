@@ -1,11 +1,14 @@
 ---
 import Base from "../layouts/Base.astro";
+import { optical } from "../lib/optical";
+
+const heading = "Nothing here.";
 ---
 
 <Base title="Not found" description="This page doesn't exist.">
   <section class="missing">
     <p class="mono muted">404</p>
-    <h1>Nothing here.</h1>
+    <h1 class="optical" style={optical(heading)}>{heading}</h1>
     <p class="muted">The page may have moved, or never existed.</p>
     <a href="/" class="mono link">← Back to index</a>
   </section>
