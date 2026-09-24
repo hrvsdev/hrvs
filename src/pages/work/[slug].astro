@@ -32,7 +32,7 @@ const jsonLd = {
 <Base title={data.name} description={data.summary} og={`work/${id}`} jsonLd={jsonLd}>
   <article>
     <header class="intro">
-      <a href="/#work" class="mono muted link back">← Index</a>
+      <a href={`/#${id}`} class="mono muted link back">← Index</a>
       <p class="mono muted">Work / {String(index).padStart(2, "0")}</p>
       <h1 class="title" style={`view-transition-name: project-${id}`}>{data.name}</h1>
       <p class="summary muted">{data.summary}</p>
