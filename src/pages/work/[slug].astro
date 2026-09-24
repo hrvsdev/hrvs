@@ -93,6 +93,33 @@ const jsonLd = {
   </article>
 </Base>
 
+<script>
+  // Return to the homepage history entry when there is one, so the browser restores the
+  // exact scroll position. Otherwise the link's own href (the project's row) is used.
+  document.querySelector<HTMLAnchorElement>("a.back")?.addEventListener("click", (event) => {
+    const isHome = (url: string) => {
+      const { origin, pathname } = new URL(url);
+      return origin === location.origin && pathname === "/";
+    };
+
+    const nav = (window as any).navigation;
+    if (nav?.entries) {
+      const current = nav.currentEntry.index;
+      const home = nav.entries().findLast((e: any) => e.index < current && e.url && isHome(e.url));
+      if (home) {
+        event.preventDefault();
+        nav.traverseTo(home.key);
+      }
+      return;
+    }
+
+    if (document.referrer && isHome(document.referrer)) {
+      event.preventDefault();
+      history.back();
+    }
+  });
+</script>
+
 <style>
   .intro {
     padding: 9rem 0 clamp(3rem, 8vh, 5rem);
