@@ -1,17 +1,15 @@
-// @ts-check
 import { defineConfig } from "astro/config";
+import sitemap from "@astrojs/sitemap";
 
-import tailwindcss from "@tailwindcss/vite";
-
-import icon from "astro-icon";
-
-// https://astro.build/config
 export default defineConfig({
-	vite: {
-		plugins: [tailwindcss()],
-	},
-	experimental: {
-		svg: true,
-	},
-	integrations: [icon()],
+  site: "https://hrvs.dev",
+  integrations: [sitemap()],
+  markdown: {
+    syntaxHighlight: false,
+  },
+  vite: {
+    ssr: {
+      external: ["@resvg/resvg-js"],
+    },
+  },
 });
