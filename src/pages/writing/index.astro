@@ -1,0 +1,93 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getPosts, formatDate } from "../../lib/content";
+
+const posts = await getPosts();
+---
+
+<Base title="Writing" description="Notes on building fast, private software for web and mobile." og="writing">
+  <header class="intro">
+    <p class="mono muted">Writing</p>
+    <h1 class="title">Notes on building software.</h1>
+  </header>
+
+  {
+    posts.length === 0 ? (
+      <p class="muted empty">Nothing published yet.</p>
+    ) : (
+      <ul class="posts">
+        {posts.map(({ id, data }) => (
+          <li>
+            <a href={`/writing/${id}`} class="post">
+              <span class="mono muted">{formatDate(data.date)}</span>
+              <span>
+                <span class="post-title">
+                  {data.title}
+                  {data.draft && <span class="mono muted"> Draft</span>}
+                </span>
+                <span class="post-description muted">{data.description}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</Base>
+
+<style>
+  .intro {
+    padding: 9rem 0 clamp(3rem, 8vh, 5rem);
+  }
+
+  .title {
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    font-weight: 500;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    margin-top: 1rem;
+  }
+
+  .posts {
+    border-top: 1px solid var(--line);
+    margin-bottom: clamp(4rem, 12vh, 8rem);
+  }
+
+  .post {
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: baseline;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--line);
+    transition: opacity 0.3s var(--ease);
+  }
+
+  .post:hover {
+    opacity: 0.6;
+  }
+
+  .post-title {
+    display: block;
+    font-size: 1.35rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  .post-description {
+    display: block;
+    margin-top: 0.35rem;
+    max-width: 60ch;
+  }
+
+  .empty {
+    padding-bottom: 8rem;
+  }
+
+  @media (max-width: 860px) {
+    .post {
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+  }
+</style>

@@ -1,0 +1,483 @@
+---
+import Base from "../layouts/Base.astro";
+import Section from "../components/Section.astro";
+import { site, socials, experience, stack } from "../data/site";
+import { getProjects, getPosts, formatDate } from "../lib/content";
+
+const projects = await getProjects();
+const posts = await getPosts();
+
+const pad = (n: number) => String(n + 1).padStart(2, "0");
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: site.name,
+  url: site.url,
+  email: `mailto:${site.email}`,
+  jobTitle: "Web & Mobile Developer",
+  address: { "@type": "PostalAddress", addressLocality: "Noida", addressCountry: "IN" },
+  worksFor: { "@type": "Organization", name: experience[0].org, url: experience[0].url },
+  sameAs: socials.map((s) => s.href),
+};
+
+let section = 0;
+---
+
+<Base jsonLd={jsonLd}>
+  <section class="hero">
+    <h1 class="statement">
+      <span class="reveal" style="--i: 1">Harsh Vyas is a web and mobile developer from India,</span>
+      <span class="reveal muted" style="--i: 3">building fast, private and quietly delightful software.</span>
+    </h1>
+
+    <div class="hero-meta mono reveal" style="--i: 6">
+      <p>Front-end <span class="muted">/</span> Android <span class="muted">/</span> iOS</p>
+      <p class="muted">
+        {site.location} <time id="clock" class="clock">--:--</time> IST
+      </p>
+    </div>
+  </section>
+
+  <Section id="work" index={++section} title="Selected work">
+    <ul class="projects">
+      {
+        projects.map(({ id, data }, i) => (
+          <li class="project">
+            <span class="mono muted index">{pad(i)}</span>
+            <div>
+              <a href={`/work/${id}`} class="name" style={`view-transition-name: project-${id}`}>
+                {data.name}
+                <span class="arrow" aria-hidden="true">→</span>
+              </a>
+              <p class="description muted">{data.summary}</p>
+            </div>
+            <span class="mono muted platform">{data.platform}</span>
+            <span class="mono links">
+              {data.url ? (
+                <a href={data.url} target="_blank" rel="noopener" class="link">
+                  {data.urlLabel}
+                </a>
+              ) : (
+                <span class="muted">{data.status}</span>
+              )}
+              <a href={data.source} target="_blank" rel="noopener" class="link">
+                Source
+              </a>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <Section id="experience" index={++section} title="Experience">
+    <ul class="timeline">
+      {
+        experience.map((item) => (
+          <li class="entry">
+            <span class="mono muted period">{item.period}</span>
+            <div>
+              <h3 class="role">{item.role}</h3>
+              <p class="muted">
+                {item.url ? (
+                  <a href={item.url} target="_blank" rel="noopener" class="org link">
+                    {item.org}
+                  </a>
+                ) : (
+                  <span class="org">{item.org}</span>
+                )}{" "}
+                — {item.summary}
+              </p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <Section id="stack" index={++section} title="Stack">
+    <p class="lede">
+      Mostly front-end, on every screen. I reach for industry-standard tools that keep things pleasant for the people
+      using the app <span class="muted">and the people maintaining it.</span>
+    </p>
+
+    <div class="groups">
+      {
+        stack.map((g) => (
+          <div>
+            <h3 class="mono muted">{g.title}</h3>
+            <ul>
+              {g.items.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+  </Section>
+
+  {
+    posts.length > 0 && (
+      <Section id="writing" index={++section} title="Writing">
+        <ul class="posts">
+          {posts.slice(0, 3).map(({ id, data }) => (
+            <li>
+              <a href={`/writing/${id}`} class="post">
+                <span class="mono muted">{formatDate(data.date)}</span>
+                <span class="post-title">
+                  {data.title}
+                  {data.draft && <span class="mono muted"> Draft</span>}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a href="/writing" class="mono link all">All writing →</a>
+      </Section>
+    )
+  }
+
+  <Section id="contact" index={++section} title="Contact">
+    <div class="contact">
+      <p class="muted">Have an idea, a role, or just want to say hi?</p>
+      <a href={`mailto:${site.email}`} class="email">
+        {site.email}
+        <span class="arrow" aria-hidden="true">↗</span>
+      </a>
+      <div class="socials mono">
+        <button type="button" class="link copy" data-email={site.email}>Copy email</button>
+        {
+          socials.map((s) => (
+            <a href={s.href} target="_blank" rel="noopener me" class="link">
+              {s.label}
+            </a>
+          ))
+        }
+        <a href={site.resume} target="_blank" class="link">Résumé</a>
+      </div>
+    </div>
+  </Section>
+</Base>
+
+<script>
+  const clock = document.getElementById("clock");
+  const format = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const tick = () => clock && (clock.textContent = format.format(new Date()));
+  tick();
+  setInterval(tick, 10_000);
+
+  document.querySelectorAll<HTMLButtonElement>("button.copy").forEach((button) => {
+    const label = button.textContent;
+    button.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(button.dataset.email ?? "");
+      button.textContent = "Copied";
+      setTimeout(() => (button.textContent = label), 1600);
+    });
+  });
+</script>
+
+<style>
+  /* Hero */
+
+  .hero {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 8rem 0 2.5rem;
+  }
+
+  .hero + :global(.section) {
+    border-top: 0;
+  }
+
+  .statement {
+    font-size: clamp(2.25rem, 5.6vw, 5.25rem);
+    font-weight: 500;
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    max-width: 20ch;
+    text-wrap: balance;
+  }
+
+  .statement span {
+    display: block;
+  }
+
+  .hero-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: clamp(3rem, 10vh, 7rem);
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .hero-meta p {
+    white-space: nowrap;
+  }
+
+  .clock {
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Work */
+
+  .project {
+    --title-size: clamp(1.35rem, 2.2vw, 1.75rem);
+    --title-line: calc(var(--title-size) * 1.1);
+
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr) 5rem 9rem;
+    align-items: start;
+    gap: 1.5rem;
+    padding: 1.75rem 0;
+    border-bottom: 1px solid var(--line);
+    transition: opacity 0.35s var(--ease);
+  }
+
+  .project:first-child {
+    padding-top: 0;
+  }
+
+  .project:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  @media (hover: hover) {
+    .projects:hover .project:not(:hover) {
+      opacity: 0.3;
+    }
+  }
+
+  .name {
+    font-size: var(--title-size);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: var(--title-line);
+  }
+
+  /* Centre the small labels on the title's first line */
+  .index,
+  .platform,
+  .links {
+    line-height: var(--title-line);
+  }
+
+  .arrow {
+    display: inline-block;
+    margin-left: 0.1em;
+    font-weight: 300;
+    opacity: 0;
+    transform: translateX(-6px);
+    transition:
+      opacity 0.3s var(--ease),
+      transform 0.4s var(--ease);
+  }
+
+  .email .arrow {
+    transform: translate(-6px, 6px);
+  }
+
+  .name:hover .arrow,
+  .name:focus-visible .arrow,
+  .email:hover .arrow,
+  .email:focus-visible .arrow {
+    opacity: 1;
+    transform: none;
+  }
+
+  .description {
+    max-width: 52ch;
+    margin-top: 0.5rem;
+  }
+
+  .links {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1.25rem;
+  }
+
+  /* Experience */
+
+  .entry {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: baseline;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .entry:first-child {
+    padding-top: 0;
+  }
+
+  .entry:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .role {
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
+
+  .entry p {
+    max-width: 60ch;
+    margin-top: 0.35rem;
+  }
+
+  .org {
+    color: var(--fg);
+  }
+
+  /* Stack */
+
+  .lede {
+    font-size: clamp(1.35rem, 2.4vw, 2rem);
+    font-weight: 450;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    max-width: 30ch;
+    text-wrap: pretty;
+  }
+
+  .groups {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.5rem 1.5rem;
+    max-width: 48rem;
+    margin-top: clamp(3rem, 8vh, 5rem);
+  }
+
+  .groups h3 {
+    font-weight: 400;
+    margin-bottom: 0.9rem;
+  }
+
+  .groups li {
+    line-height: 1.8;
+  }
+
+  /* Writing */
+
+  .post {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: baseline;
+    padding: 1.1rem 0;
+    border-bottom: 1px solid var(--line);
+    transition: opacity 0.3s var(--ease);
+  }
+
+  .posts li:first-child .post {
+    padding-top: 0;
+  }
+
+  .post:hover {
+    opacity: 0.6;
+  }
+
+  .post-title {
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  .all {
+    display: inline-block;
+    margin-top: 2rem;
+  }
+
+  /* Contact */
+
+  .contact {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .email {
+    font-size: clamp(2rem, 6.4vw, 6rem);
+    font-weight: 500;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    word-break: break-all;
+    width: fit-content;
+    transition: opacity 0.3s var(--ease);
+  }
+
+  .email:hover {
+    opacity: 0.6;
+  }
+
+  .socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin-top: 1rem;
+  }
+
+  .copy {
+    font: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border: 0;
+    cursor: pointer;
+    background-color: transparent;
+  }
+
+  /* Small screens */
+
+  @media (max-width: 860px) {
+    .project {
+      grid-template-columns: 2rem minmax(0, 1fr);
+      gap: 1rem;
+    }
+
+    .platform {
+      display: none;
+    }
+
+    .links {
+      grid-column: 2;
+      justify-content: flex-start;
+      line-height: inherit;
+    }
+
+    .entry,
+    .post {
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+
+    .groups {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .email .arrow {
+      display: none;
+    }
+  }
+
+  /* Without hover, the arrow is the only hint that a title is a link */
+  @media (hover: none) {
+    .name .arrow {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>

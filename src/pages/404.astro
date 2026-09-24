@@ -1,0 +1,30 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Not found" description="This page doesn't exist.">
+  <section class="missing">
+    <p class="mono muted">404</p>
+    <h1>Nothing here.</h1>
+    <p class="muted">The page may have moved, or never existed.</p>
+    <a href="/" class="mono link">← Back to index</a>
+  </section>
+</Base>
+
+<style>
+  .missing {
+    min-height: 80svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 1.25rem;
+    padding: 9rem 0 4rem;
+  }
+
+  h1 {
+    font-size: clamp(3rem, 9vw, 8rem);
+    font-weight: 500;
+    letter-spacing: -0.055em;
+    line-height: 0.95;
+  }
+</style>
