@@ -353,10 +353,37 @@ const jsonLd = {
     window.dispatchEvent(new CustomEvent("hrvs:themechange"));
   });
 
+  const SESSION_KEY = "hrvs:session";
+  type SessionState = {
+    notes?: boolean;
+    geistClicks?: number;
+    geistDestroyed?: boolean;
+    holePokes?: number;
+    fontSuffix?: string;
+    scrap?: { x: number; y: number; r: number } | null;
+    codeAccepted?: boolean;
+    circle?: { x: number; y: number } | null;
+    blogY?: number;
+    projectsY?: number;
+    projectQuip?: string;
+    projectInteracted?: boolean;
+  };
+
+  let savedSession: SessionState = {};
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") savedSession = parsed;
+    }
+  } catch {}
+
+  let saveSession = () => {};
+
   const wideQuery = window.matchMedia("(min-width: 1024px)");
   const isWide = () => wideQuery.matches;
-  let notesOn = isWide();
-  let notesUserToggled = false;
+  let notesUserToggled = typeof savedSession.notes === "boolean";
+  let notesOn = notesUserToggled ? Boolean(savedSession.notes) : isWide();
 
   const sheetEl = document.getElementById("sheet");
   const syncOverflowState = () => {
@@ -393,6 +420,7 @@ const jsonLd = {
     notesUserToggled = true;
     notesOn = !notesOn;
     applyNotes();
+    saveSession();
   });
 
   const geistAccuse = document.getElementById("geist-accuse");
@@ -505,9 +533,41 @@ const jsonLd = {
       window.setTimeout(() => {
         geistScrap.classList.remove("is-falling");
         geistScrap.classList.add("is-landed");
+        saveSession();
       }, 1150),
     );
   };
+
+  if (savedSession.geistDestroyed) {
+    geistClicks = Math.max(2, typeof savedSession.geistClicks === "number" ? savedSession.geistClicks : 2);
+    geistDestroyed = true;
+    holePokes = typeof savedSession.holePokes === "number" ? savedSession.holePokes : 0;
+    document.documentElement.dataset.geistDestroyed = "true";
+    document.documentElement.style.setProperty("--sans", "var(--hand)");
+    if (fontSuffix) {
+      fontSuffix.textContent = typeof savedSession.fontSuffix === "string" ? savedSession.fontSuffix : " (torn out)";
+    }
+    if (geistSlot && geistWord) {
+      const w = geistSlot.getBoundingClientRect().width;
+      geistSlot.style.width = `${Math.ceil((w > 12 ? w : 36) + 6)}px`;
+      geistSlot.classList.add("is-torn");
+      geistWord.style.visibility = "hidden";
+    }
+    if (geistScrap) {
+      const s = savedSession.scrap;
+      scrapX = typeof s?.x === "number" ? s.x : Math.max(20, window.innerWidth - 90);
+      scrapY = typeof s?.y === "number" ? s.y : window.innerHeight - (isWide() ? 54 : 82);
+      scrapRot = typeof s?.r === "number" ? s.r : 166;
+      geistScrap.hidden = false;
+      geistScrap.style.left = "0px";
+      geistScrap.style.top = "0px";
+      geistScrap.classList.add("is-landed");
+      clampLandedScrap();
+    }
+  } else if (typeof savedSession.geistClicks === "number" && savedSession.geistClicks >= 1) {
+    geistClicks = 1;
+    if (fontSuffix) fontSuffix.textContent = ". especially Geist.";
+  }
 
   geistScrap?.addEventListener("click", () => {
     if (!geistScrap.classList.contains("is-landed")) return;
@@ -516,6 +576,7 @@ const jsonLd = {
     scrapRot += (Math.random() < 0.5 ? -1 : 1) * (35 + Math.random() * 55);
     geistScrap.classList.add("is-flicked");
     geistScrap.style.transform = `translate3d(${scrapX}px, ${scrapY}px, 0) rotate(${scrapRot}deg)`;
+    saveSession();
   });
 
   const GEIST_HOLE_QUIPS = [
@@ -539,6 +600,7 @@ const jsonLd = {
         fontSuffix.textContent = GEIST_HOLE_QUIPS[holePokes % GEIST_HOLE_QUIPS.length];
         holePokes += 1;
       }
+      saveSession();
       return;
     }
 
@@ -608,6 +670,7 @@ const jsonLd = {
           resetGeistWave();
           if (fontPrefix) fontPrefix.textContent = "not Inter or ";
           if (fontSuffix) fontSuffix.textContent = ". especially Geist.";
+          saveSession();
         }, 2850),
       );
     } else {
@@ -625,6 +688,7 @@ const jsonLd = {
           fontToggle.classList.remove("is-panicking");
           spawnTornScrap();
           if (fontSuffix) fontSuffix.textContent = " (torn out)";
+          saveSession();
         }, delay),
       );
 
@@ -678,9 +742,21 @@ const jsonLd = {
       window.setTimeout(() => {
         if (bioRow) bioRow.dataset.slashed = "true";
       }, 110);
+      saveSession();
     }
     requestAnimationFrame(syncOverflowState);
   };
+
+  if (savedSession.codeAccepted) {
+    suggestionState = "accepted";
+    if (bioRow) {
+      bioRow.dataset.ghost = "accepted";
+      bioRow.dataset.slashed = "true";
+    }
+    codePhrase?.removeAttribute("role");
+    codePhrase?.removeAttribute("tabindex");
+    codePhrase?.removeAttribute("aria-label");
+  }
 
   const openPreview = () => {
     window.clearTimeout(closePreviewTimer);
@@ -1242,6 +1318,21 @@ const jsonLd = {
     noPhoto.addEventListener("pointerup", endCircleDrag);
     noPhoto.addEventListener("pointercancel", endCircleDrag);
     noPhoto.addEventListener("lostpointercapture", endCircleDrag);
+
+    if (
+      savedSession.circle &&
+      typeof savedSession.circle.x === "number" &&
+      typeof savedSession.circle.y === "number" &&
+      Math.hypot(savedSession.circle.x, savedSession.circle.y) > 6
+    ) {
+      refreshAvatarHome();
+      circleX = savedSession.circle.x;
+      circleY = savedSession.circle.y;
+      clampCircleToViewport();
+      renderCircle();
+      setFaceMood("watching");
+      startGravityDrift();
+    }
   }
 
   const blogBox = document.getElementById("blog-box") as HTMLAnchorElement | null;
@@ -1250,12 +1341,17 @@ const jsonLd = {
   const projectQuip = document.getElementById("project-quip");
   const pickProjectRoast = createProjectRoastEngine();
 
-  let blogOffsetY = 0;
-  let projectsOffsetY = 3;
-  let projectInteracted = false;
+  let blogOffsetY = typeof savedSession.blogY === "number" ? savedSession.blogY : 0;
+  let projectsOffsetY = typeof savedSession.projectsY === "number" ? savedSession.projectsY : 3;
+  let projectInteracted = Boolean(savedSession.projectInteracted);
   let lifetimeProjectClicks = getLifetimeProjectClicks();
   let rattleTimer: number | undefined;
   let projectsSnapTimer: number | undefined;
+
+  if (savedSession.projectQuip && projectQuip) {
+    projectQuip.textContent = savedSession.projectQuip;
+    projectQuip.classList.add("is-visible");
+  }
 
   const applyBoxOffsets = (animate = true) => {
     if (blogBox) {
@@ -1293,6 +1389,7 @@ const jsonLd = {
       projectQuip.classList.add("is-visible");
     }
     if (result.rattle) rattleRedX();
+    saveSession();
   };
 
   if (projectsBox && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -1408,6 +1505,7 @@ const jsonLd = {
         projectsSnapTimer = window.setTimeout(() => {
           blogOffsetY = nextBlogY;
           applyBoxOffsets(true);
+          saveSession();
         }, 100);
       } else {
         projectsOffsetY = blogOffsetY === 0 ? 3 : 0;
@@ -1936,6 +2034,37 @@ const jsonLd = {
     syncCanvasMetrics(true);
     restoreArt();
   }
+
+  saveSession = () => {
+    try {
+      const displaced = Math.hypot(circleX, circleY) > 6;
+      const state: SessionState = {
+        ...(notesUserToggled ? { notes: notesOn } : {}),
+        ...(geistClicks > 0 ? { geistClicks } : {}),
+        ...(geistDestroyed
+          ? {
+              geistDestroyed: true,
+              holePokes,
+              fontSuffix: fontSuffix?.textContent ?? " (torn out)",
+              scrap: { x: Math.round(scrapX), y: Math.round(scrapY), r: Math.round(scrapRot) },
+            }
+          : {}),
+        ...(suggestionState === "accepted" ? { codeAccepted: true } : {}),
+        ...(displaced ? { circle: { x: Math.round(circleX), y: Math.round(circleY) } } : {}),
+        ...(blogOffsetY !== 0 || projectsOffsetY !== 3 ? { blogY: blogOffsetY, projectsY: projectsOffsetY } : {}),
+        ...(projectInteracted ? { projectInteracted: true } : {}),
+        ...(projectQuip?.classList.contains("is-visible") && projectQuip.textContent
+          ? { projectQuip: projectQuip.textContent }
+          : {}),
+      };
+      if (Object.keys(state).length === 0) {
+        window.sessionStorage.removeItem(SESSION_KEY);
+      } else {
+        window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(state));
+      }
+    } catch {}
+  };
+  window.addEventListener("pagehide", saveSession);
 
   console.log(
     "%coh, hi. %ctry %charsh()",
