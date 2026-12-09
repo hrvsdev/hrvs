@@ -1,10 +1,10 @@
 {
   "name": "Harsh Vyas",
-  "short_name": "HV",
+  "short_name": "Harsh",
   "start_url": "/",
   "display": "browser",
-  "background_color": "#0a0a0a",
-  "theme_color": "#0a0a0a",
+  "background_color": "#141413",
+  "theme_color": "#141413",
   "icons": [
     { "src": "/icons/192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icons/512.png", "sizes": "512x512", "type": "image/png" }

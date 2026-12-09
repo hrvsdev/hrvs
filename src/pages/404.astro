@@ -1,33 +1,64 @@
 ---
 import Base from "../layouts/Base.astro";
-import { optical } from "../lib/optical";
-
-const heading = "Nothing here.";
+import SketchMark from "../components/SketchMark.astro";
 ---
 
-<Base title="Not found" description="This page doesn't exist.">
+<Base title="404" description="Nothing here." noindex>
   <section class="missing">
-    <p class="mono muted">404</p>
-    <h1 class="optical" style={optical(heading)}>{heading}</h1>
-    <p class="muted">The page may have moved, or never existed.</p>
-    <a href="/" class="mono link">← Back to index</a>
+    <p class="code">404</p>
+    <h1>Nothing here.</h1>
+    <p class="muted">Probably a deleted projects page, or a bad link.</p>
+    <a href="/" class="home-link">
+      <span>← back home</span>
+      <SketchMark name="underline-a" class="line" />
+    </a>
   </section>
 </Base>
 
 <style>
   .missing {
-    min-height: 80svh;
+    min-height: 92svh;
+    max-width: 31rem;
+    margin: 0 auto;
+    padding: 4rem clamp(1.25rem, 5vw, 2rem);
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
-    gap: 1.25rem;
-    padding: 9rem 0 4rem;
+    justify-content: center;
+    gap: 0.9rem;
+  }
+
+  .code {
+    color: var(--note);
+    font-size: 0.9rem;
   }
 
   h1 {
-    font-size: clamp(3rem, 9vw, 8rem);
-    font-weight: 500;
-    letter-spacing: -0.055em;
-    line-height: 0.95;
+    font-size: clamp(2.4rem, 7vw, 3.6rem);
+    font-weight: 400;
+    line-height: 1.08;
+  }
+
+  .muted {
+    color: var(--muted);
+    font-size: 1.05rem;
+  }
+
+  .home-link {
+    position: relative;
+    display: inline-block;
+    width: fit-content;
+    margin-top: 0.75rem;
+    padding-bottom: 0.35rem;
+    font-size: 1rem;
+  }
+
+  .home-link :global(.line) {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 9px;
+    pointer-events: none;
   }
 </style>

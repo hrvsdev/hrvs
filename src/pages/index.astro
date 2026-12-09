@@ -1,14 +1,11 @@
 ---
 import Base from "../layouts/Base.astro";
-import Section from "../components/Section.astro";
-import { site, socials, experience, stack } from "../data/site";
-import { getProjects, getPosts, formatDate } from "../lib/content";
-import { optical } from "../lib/optical";
+import SketchMark from "../components/SketchMark.astro";
+import { site, socials } from "../data/site";
+import { getPosts, getDraftCount } from "../lib/content";
 
-const projects = await getProjects();
 const posts = await getPosts();
-
-const pad = (n: number) => String(n + 1).padStart(2, "0");
+const draftCount = await getDraftCount();
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -16,470 +13,3215 @@ const jsonLd = {
   name: site.name,
   url: site.url,
   email: `mailto:${site.email}`,
-  jobTitle: "Web & Mobile Developer",
-  address: { "@type": "PostalAddress", addressLocality: "Noida", addressCountry: "IN" },
-  worksFor: { "@type": "Organization", name: experience[0].org, url: experience[0].url },
-  sameAs: socials.map((s) => s.href),
+  jobTitle: site.currentOrg.role,
+  worksFor: { "@type": "Organization", name: site.currentOrg.fullName, url: site.currentOrg.url },
+  sameAs: [socials.github.href, socials.twitter.href],
 };
-
-let section = 0;
 ---
 
 <Base jsonLd={jsonLd}>
-  <section class="hero">
-    <h1 class="statement optical" style={optical("Harsh")}>
-      <span class="reveal" style="--i: 1">Harsh Vyas is a web and mobile developer from India,</span>
-      <span class="reveal muted" style="--i: 3">building fast, private and quietly delightful software.</span>
-    </h1>
+  <canvas id="doodle-canvas" class="doodle-canvas" aria-hidden="true"></canvas>
 
-    <div class="hero-meta mono reveal" style="--i: 6">
-      <p>Front-end <span class="muted">/</span> Android <span class="muted">/</span> iOS</p>
-      <p class="muted">
-        {site.location} <time id="clock" class="clock">--:--</time> IST
-      </p>
+  <div class="canvas" id="canvas">
+    <div class="ink-corner" id="ink-corner">
+      <SketchMark name="squiggle" class="corner-squiggle" />
+      <span class="ink-meter" id="ink-meter"></span>
+      <span class="ink-next" id="ink-next"></span>
     </div>
-  </section>
+    <span class="sr-only" id="ink-announce" aria-live="polite"></span>
 
-  <Section id="work" index={++section} title="Selected work">
-    <ul class="projects">
-      {
-        projects.map(({ id, data }, i) => (
-          <li class="project" id={id}>
-            <span class="mono muted index">{pad(i)}</span>
-            <div>
-              <a href={`/work/${id}`} class="name" style={`view-transition-name: project-${id}`}>
-                {data.name}
-                <span class="arrow" aria-hidden="true">→</span>
-              </a>
-              <p class="description muted">{data.summary}</p>
-            </div>
-            <span class="mono muted platform">{data.platform}</span>
-            <span class="mono links">
-              {data.url ? (
-                <a href={data.url} target="_blank" rel="noopener" class="link">
-                  {data.urlLabel}
-                </a>
-              ) : (
-                <span class="muted">{data.status}</span>
-              )}
-              <a href={data.source} target="_blank" rel="noopener" class="link">
-                Source
-              </a>
+    <div class="toolbar">
+      <button type="button" class="toolbar-btn ink-toggle" id="ink-toggle" hidden>
+        ink: <span id="ink-color-label" data-tone="note">red</span>
+      </button>
+      <button type="button" class="toolbar-btn clear-ink" id="clear-ink" hidden>clear ink</button>
+      <button type="button" class="toolbar-btn notes-toggle" id="notes-toggle" aria-pressed="true">
+        margin notes: <span id="notes-state">on</span>
+      </button>
+    </div>
+
+    <article class="sheet" id="sheet">
+      <header class="hero" data-geist-wave="0">
+        <div class="geist-accuse" id="geist-accuse" aria-hidden="true">
+          <span id="geist-accuse-text">who typed my name??</span>
+          <svg class="accuse-arrow" viewBox="0 0 42 30" fill="none">
+            <path
+              d="M6 4 C13 13 21 20 31 24 M23 25 L32 25 L29 17"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+
+        <div class="note note-left note-font" data-note>
+          <button type="button" class="note-trigger" id="font-toggle" title="Don't click this">
+            <span id="font-prefix">not Inter or </span><span class="geist-slot" id="geist-slot"
+              ><span class="geist-word" id="geist-word">Geist</span></span
+            ><span id="font-suffix"></span>
+          </button>
+          <SketchMark name="arrow-ur" class="arrow arrow-font" />
+        </div>
+
+        <h1 class="greeting">
+          Hi I'm{" "}
+          <span class="name-wrap" id="name-wrap">
+            <span class="name-text">{site.firstName}</span>
+            <svg class="name-strike" viewBox="0 0 160 68" preserveAspectRatio="none" fill="none" aria-hidden="true">
+              <path
+                class="ns-1"
+                d="M4 44 C44 34 106 24 156 18"
+                stroke="currentColor"
+                stroke-width="3.2"
+                stroke-linecap="round"
+                vector-effect="non-scaling-stroke"
+              />
+              <path
+                class="ns-2"
+                d="M10 24 C56 32 108 40 152 48"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                vector-effect="non-scaling-stroke"
+              />
+            </svg>
+            <span class="name-hand-fix" aria-hidden="true">{site.firstName}</span>
+          </span>
+        </h1>
+
+        <div class="bio-row" id="bio-row" data-geist-wave="1">
+          <p class="bio">
+            <span
+              class="code-phrase"
+              id="code-phrase"
+              tabindex="0"
+              role="button"
+              aria-label="I can code. Press Tab or click to accept suggestion"
+            >
+              I can code<span class="period-dot" id="period-dot">.</span><span class="caret" aria-hidden="true"></span>
+            </span>{" "}
+            currently{" "}
+            <a href={site.currentOrg.url} target="_blank" rel="noopener" class="inline-link">
+              @{site.currentOrg.name}
+            </a>.
+          </p>
+
+          <div class="ghost-row" id="ghost-row" aria-live="polite">
+            <span class="ghost-caret-mark" aria-hidden="true">^</span>
+            <span class="ghost-completion">
+              scalable, production-ready solutions
+              <SketchMark name="slash-long" class="ghost-slash" />
             </span>
-          </li>
-        ))
-      }
-    </ul>
-  </Section>
-
-  <Section id="experience" index={++section} title="Experience">
-    <ul class="timeline">
-      {
-        experience.map((item) => (
-          <li class="entry">
-            <span class="mono muted period">{item.period}</span>
-            <div>
-              <h3 class="role">{item.role}</h3>
-              <p class="muted">
-                {item.url ? (
-                  <a href={item.url} target="_blank" rel="noopener" class="org link">
-                    {item.org}
-                  </a>
-                ) : (
-                  <span class="org">{item.org}</span>
-                )}{" "}
-                — {item.summary}
-              </p>
-            </div>
-          </li>
-        ))
-      }
-    </ul>
-  </Section>
-
-  <Section id="stack" index={++section} title="Stack">
-    <p class="lede optical" style={optical("Mostly")}>
-      Mostly front-end, on every screen. I reach for industry-standard tools that keep things pleasant for the people
-      using the app <span class="muted">and the people maintaining it.</span>
-    </p>
-
-    <div class="groups">
-      {
-        stack.map((g) => (
-          <div>
-            <h3 class="mono muted">{g.title}</h3>
-            <ul>
-              {g.items.map((item) => (
-                <li>{item}</li>
-              ))}
-            </ul>
+            <span class="ghost-hint" aria-hidden="true">tab</span>
           </div>
-        ))
-      }
-    </div>
-  </Section>
+        </div>
+      </header>
 
-  {
-    posts.length > 0 && (
-      <Section id="writing" index={++section} title="Writing">
-        <ul class="posts">
-          {posts.slice(0, 3).map(({ id, data }) => (
-            <li>
-              <a href={`/writing/${id}`} class="post">
-                <span class="mono muted">{formatDate(data.date)}</span>
-                <span class="post-title">
-                  {data.title}
-                  {data.draft && <span class="mono muted"> Draft</span>}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-        <a href="/writing" class="mono link all">All writing →</a>
-      </Section>
-    )
-  }
+      <div class="actions-block" data-geist-wave="2">
+        <div class="actions" id="actions">
+          <span class="snap-guide" id="snap-guide" aria-hidden="true"></span>
 
-  <Section id="contact" index={++section} title="Contact">
-    <div class="contact">
-      <p class="muted">Have an idea, a role, or just want to say hi?</p>
-      <a href={`mailto:${site.email}`} class="email optical" style={optical(site.email)}>
-        {site.email}
-        <span class="arrow" aria-hidden="true">↗</span>
-      </a>
-      <div class="socials mono">
-        <button type="button" class="link copy" data-email={site.email}>Copy email</button>
-        {
-          socials.map((s) => (
-            <a href={s.href} target="_blank" rel="noopener me" class="link">
-              {s.label}
+          <div class="action-item">
+            <a href="/writing" class="sketch-box sketch-box-link" id="blog-box">
+              <SketchMark name="box-a" class="box-frame" />
+              <span>blog</span>
             </a>
-          ))
-        }
-        <a href={site.resume} target="_blank" class="link">Résumé</a>
+          </div>
+
+          <div class="action-item action-projects">
+            <!-- seriously, there are no hidden projects in here. try harsh() in the console though. -->
+            <button
+              type="button"
+              class="sketch-box sketch-box-crossed"
+              id="projects-box"
+              aria-label="Projects intentionally omitted — click or drag"
+            >
+              <SketchMark name="box-b" class="box-frame" />
+              <span class="crossed-label">Projects</span>
+              <SketchMark name="strike" class="box-strike" />
+            </button>
+
+            <div class="note note-right note-projects" data-note>
+              <SketchMark name="arrow-l" class="arrow arrow-projects" />
+              <span>claude one-shots these now</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="project-quip" id="project-quip" aria-live="polite"></p>
       </div>
-    </div>
-  </Section>
+
+      <section class="writing-stage" id="writing-stage" aria-labelledby="writing-heading" data-geist-wave="3">
+        <div class="writing-col">
+          <div class="heading-wrap">
+            <h2 id="writing-heading" class="writing-heading">Writing</h2>
+            <SketchMark name="underline-a" class="heading-line" />
+          </div>
+
+          <div class="writing-list-wrap">
+            {
+              posts.length > 0 ? (
+                <ul class="writing-list">
+                  {posts.slice(0, 4).map(({ id, data }, idx) => (
+                    <li class="writing-item">
+                      <a href={`/writing/${id}`} class="writing-link">
+                        <span class="writing-text">
+                          {data.title}
+                          {data.draft && <span class="draft-tag"> (draft)</span>}
+                        </span>
+                        <SketchMark name={idx % 2 === 0 ? "underline-b" : "underline-c"} class="item-line" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ul class="writing-list">
+                  <li class="writing-item">
+                    <a href="/writing" class="writing-link is-empty">
+                      <span class="writing-text">
+                        nothing published yet
+                        {draftCount > 0 && (
+                          <span class="draft-tag">
+                            {" "}
+                            ({draftCount} {draftCount === 1 ? "draft" : "drafts"} sitting in git)
+                          </span>
+                        )}
+                      </span>
+                      <SketchMark name="underline-b" class="item-line" />
+                    </a>
+                  </li>
+                </ul>
+              )
+            }
+
+            <div class="note note-right note-writing" data-note>
+              <SketchMark name="arrow-ul" class="arrow arrow-writing" />
+              <span>"key writings" that are super important</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="avatar-col">
+          <!-- kept the crooked one. there's a blue pen in the console (try secret()). — harsh -->
+          <div class="avatar-stage" id="avatar-stage">
+            <SketchMark name="ticks" class="avatar-ticks" />
+            <button
+              type="button"
+              class="avatar-face-layer"
+              id="avatar-face"
+              data-mood="idle"
+              aria-label="Call avatar circle back"
+              tabindex="-1"
+            >
+              <svg viewBox="0 0 44 44" fill="none" class="face-svg">
+                <g class="face-brows">
+                  <path d="M13.8 14.4 L19.6 16.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                  <path d="M30.2 14.4 L24.4 16.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </g>
+                <g class="face-eye face-eye-l" id="face-eye-l">
+                  <circle cx="17.2" cy="19.6" r="1.65" fill="currentColor" />
+                </g>
+                <g class="face-eye face-eye-r" id="face-eye-r">
+                  <circle cx="26.8" cy="19.4" r="1.65" fill="currentColor" />
+                </g>
+                <path
+                  class="face-lid face-lid-l"
+                  d="M14.6 19.6 Q17.2 21.4 19.8 19.6"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                />
+                <path
+                  class="face-lid face-lid-r"
+                  d="M24.2 19.5 Q26.8 21.3 29.4 19.5"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                />
+                <path
+                  class="face-mouth"
+                  id="face-mouth"
+                  d="M17.8 26.8 Q22 26.7 26.4 26.9"
+                  stroke="currentColor"
+                  stroke-width="1.85"
+                  stroke-linecap="round"
+                />
+                <path
+                  class="face-sweat"
+                  d="M33.2 11.2 C34.8 13.8 34.9 15.8 33.2 16.1 C31.5 15.8 31.6 13.8 33.2 11.2 Z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="no-photo"
+              id="no-photo"
+              aria-label="Empty avatar circle — drag anywhere or click"
+              title="no photo of self"
+            >
+              <SketchMark name="circle" class="circle-svg" />
+            </button>
+          </div>
+
+          <div class="note note-right note-photo" data-note>
+            <SketchMark name="arrow-ul" class="arrow arrow-photo" />
+            <span>no photo of self</span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer" data-geist-wave="4">
+        <nav class="icons" aria-label="Links">
+          <a href={socials.github.href} target="_blank" rel="noopener me" class="icon-link" aria-label="GitHub" title="GitHub">
+            <SketchMark name="github" class="icon-svg" />
+          </a>
+          <a href={socials.twitter.href} target="_blank" rel="noopener me" class="icon-link" aria-label="Twitter" title="Twitter">
+            <SketchMark name="twitter" class="icon-svg" />
+          </a>
+          <a href={`mailto:${site.email}`} class="icon-link" aria-label={`Email ${site.email}`} title={site.email}>
+            <SketchMark name="mail" class="icon-svg icon-mail" />
+          </a>
+        </nav>
+
+        <div class="colophon">
+          <button type="button" class="subtle-action" id="copy-email" data-email={site.email}>
+            {site.email}
+          </button>
+          <span aria-hidden="true">·</span>
+          <button type="button" class="subtle-action" id="theme-toggle" aria-label="Switch color theme">
+            light
+          </button>
+        </div>
+      </footer>
+    </article>
+
+    <button
+      type="button"
+      class="geist-scrap"
+      id="geist-scrap"
+      hidden
+      aria-label="Torn scrap of Geist font — click to flick"
+    >
+      Geist
+    </button>
+  </div>
 </Base>
 
 <script>
-  const clock = document.getElementById("clock");
-  const format = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Kolkata",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  const tick = () => clock && (clock.textContent = format.format(new Date()));
-  tick();
-  setInterval(tick, 10_000);
+  import {
+    createProjectRoastEngine,
+    getLifetimeProjectClicks,
+    describeInkDistance,
+    createClearInkQuip,
+  } from "../lib/roasts";
 
-  document.querySelectorAll<HTMLButtonElement>("button.copy").forEach((button) => {
-    const label = button.textContent;
-    button.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(button.dataset.email ?? "");
-      button.textContent = "Copied";
-      setTimeout(() => (button.textContent = label), 1600);
-    });
+  const canvasWrap = document.getElementById("canvas");
+  const notesToggle = document.getElementById("notes-toggle");
+  const notesState = document.getElementById("notes-state");
+  const fontToggle = document.getElementById("font-toggle");
+  const copyEmail = document.getElementById("copy-email") as HTMLButtonElement | null;
+  const themeToggle = document.getElementById("theme-toggle") as HTMLButtonElement | null;
+  const themeMeta = document.getElementById("theme-color-meta");
+
+  const isLightTheme = () => document.documentElement.dataset.theme === "light";
+
+  const syncThemeToggle = () => {
+    const light = isLightTheme();
+    if (themeToggle) {
+      themeToggle.textContent = light ? "dark" : "light";
+      themeToggle.setAttribute("aria-label", light ? "Switch to dark theme" : "Switch to light theme");
+    }
+    if (themeMeta) {
+      themeMeta.setAttribute("content", light ? "#fdfcf9" : "#141413");
+    }
+  };
+  syncThemeToggle();
+
+  themeToggle?.addEventListener("click", () => {
+    const nextLight = !isLightTheme();
+    if (nextLight) {
+      document.documentElement.dataset.theme = "light";
+    } else {
+      delete document.documentElement.dataset.theme;
+    }
+    try {
+      window.localStorage.setItem("hrvs:theme", nextLight ? "light" : "dark");
+    } catch {}
+    syncThemeToggle();
+    window.dispatchEvent(new CustomEvent("hrvs:themechange"));
   });
+
+  const wideQuery = window.matchMedia("(min-width: 1024px)");
+  const isWide = () => wideQuery.matches;
+  let notesOn = isWide();
+  let notesUserToggled = false;
+
+  const sheetEl = document.getElementById("sheet");
+  const syncOverflowState = () => {
+    if (!canvasWrap) return;
+    const overflows = document.documentElement.scrollHeight > window.innerHeight + 2;
+    canvasWrap.dataset.overflow = overflows ? "true" : "false";
+  };
+
+  if (sheetEl && "ResizeObserver" in window) {
+    new ResizeObserver(syncOverflowState).observe(sheetEl);
+  }
+  document.fonts?.ready.then(syncOverflowState);
+  window.addEventListener("resize", syncOverflowState);
+
+  const applyNotes = () => {
+    if (!canvasWrap || !notesToggle || !notesState) return;
+    canvasWrap.dataset.notes = notesOn ? "on" : "off";
+    notesToggle.setAttribute("aria-pressed", String(notesOn));
+    notesState.textContent = notesOn ? "on" : "off";
+    requestAnimationFrame(syncOverflowState);
+  };
+  applyNotes();
+
+  wideQuery.addEventListener("change", () => {
+    if (!notesUserToggled) {
+      notesOn = isWide();
+      applyNotes();
+    } else {
+      requestAnimationFrame(syncOverflowState);
+    }
+  });
+
+  notesToggle?.addEventListener("click", () => {
+    notesUserToggled = true;
+    notesOn = !notesOn;
+    applyNotes();
+  });
+
+  const geistAccuse = document.getElementById("geist-accuse");
+  const geistAccuseText = document.getElementById("geist-accuse-text");
+  const nameWrap = document.getElementById("name-wrap");
+  const fontPrefix = document.getElementById("font-prefix");
+  const geistSlot = document.getElementById("geist-slot");
+  const geistWord = document.getElementById("geist-word");
+  const fontSuffix = document.getElementById("font-suffix");
+  const geistScrap = document.getElementById("geist-scrap") as HTMLButtonElement | null;
+  const waveBlocks = Array.from(document.querySelectorAll<HTMLElement>("[data-geist-wave]"));
+
+  let geistClicks = 0;
+  let geistDestroyed = false;
+  let geistTearing = false;
+  let holePokes = 0;
+  let geistTimers: number[] = [];
+  let scrapTimers: number[] = [];
+  let scrapX = 0;
+  let scrapY = 0;
+  let scrapRot = 0;
+
+  const clearGeistTimers = () => {
+    for (const id of geistTimers) window.clearTimeout(id);
+    geistTimers = [];
+  };
+
+  const resetGeistWave = () => {
+    nameWrap?.classList.remove("is-struck", "is-fixed");
+    geistAccuse?.classList.remove("is-visible", "is-shouting");
+    for (const el of waveBlocks) el.classList.remove("is-rejecting");
+  };
+
+  const destroyGeistForever = () => {
+    geistDestroyed = true;
+    geistTearing = false;
+    document.documentElement.dataset.geistDestroyed = "true";
+    delete document.documentElement.dataset.font;
+    document.documentElement.style.setProperty("--sans", "var(--hand)");
+    console.log(
+      "%c🗑 Geist torn off the page and purged from CSS. Good riddance.",
+      "color: #c53b3b; font-style: italic;",
+    );
+  };
+
+  const clampLandedScrap = () => {
+    if (!geistScrap || geistScrap.hidden || !geistScrap.classList.contains("is-landed")) return;
+    scrapX = Math.max(18, Math.min(window.innerWidth - 84, scrapX));
+    const maxY = !isWide() ? window.innerHeight - 82 : window.innerHeight - 54;
+    scrapY = Math.max(48, Math.min(maxY, scrapY));
+    geistScrap.style.transform = `translate3d(${scrapX}px, ${scrapY}px, 0) rotate(${scrapRot}deg)`;
+  };
+
+  const spawnTornScrap = () => {
+    if (!geistSlot || !geistWord || !geistScrap) return;
+    for (const id of scrapTimers) window.clearTimeout(id);
+    scrapTimers = [];
+
+    const rect = geistSlot.getBoundingClientRect();
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    geistSlot.style.width = `${Math.ceil(rect.width + 6)}px`;
+    geistSlot.classList.add("is-torn");
+    geistWord.style.visibility = "hidden";
+
+    scrapX = rect.left - 3;
+    scrapY = rect.top - 2;
+    scrapRot = 0;
+
+    geistScrap.hidden = false;
+    geistScrap.style.left = "0px";
+    geistScrap.style.top = "0px";
+    geistScrap.style.transform = `translate3d(${scrapX}px, ${scrapY}px, 0) rotate(0deg)`;
+
+    const mobile = !isWide();
+    const floorY = mobile
+      ? Math.max(rect.bottom + 90, window.innerHeight - 82)
+      : Math.max(rect.bottom + 90, window.innerHeight - 54);
+    const landX = mobile
+      ? Math.max(20, window.innerWidth - 84 - Math.random() * 24)
+      : Math.max(20, Math.min(window.innerWidth - 90, rect.left + (Math.random() * 44 - 22)));
+    const landRot = 166 + (Math.random() * 24 - 12);
+
+    if (reducedMotion) {
+      scrapX = landX;
+      scrapY = floorY;
+      scrapRot = landRot;
+      geistScrap.classList.add("is-landed");
+      geistScrap.style.transform = `translate3d(${scrapX}px, ${scrapY}px, 0) rotate(${scrapRot}deg)`;
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      geistScrap.classList.add("is-hanging");
+      geistScrap.style.transform = `translate3d(${scrapX + 3}px, ${scrapY + 5}px, 0) rotate(21deg)`;
+    });
+
+    scrapTimers.push(
+      window.setTimeout(() => {
+        geistScrap.classList.remove("is-hanging");
+        geistScrap.classList.add("is-falling");
+        scrapX = landX;
+        scrapY = floorY;
+        scrapRot = landRot;
+        geistScrap.style.transform = `translate3d(${scrapX}px, ${scrapY}px, 0) rotate(${scrapRot}deg)`;
+      }, 260),
+    );
+
+    scrapTimers.push(
+      window.setTimeout(() => {
+        geistScrap.classList.remove("is-falling");
+        geistScrap.classList.add("is-landed");
+      }, 1150),
+    );
+  };
+
+  geistScrap?.addEventListener("click", () => {
+    if (!geistScrap.classList.contains("is-landed")) return;
+    const kickX = (Math.random() < 0.5 ? -1 : 1) * (28 + Math.random() * 45);
+    scrapX = Math.max(18, Math.min(window.innerWidth - 84, scrapX + kickX));
+    scrapRot += (Math.random() < 0.5 ? -1 : 1) * (35 + Math.random() * 55);
+    geistScrap.classList.add("is-flicked");
+    geistScrap.style.transform = `translate3d(${scrapX}px, ${scrapY}px, 0) rotate(${scrapRot}deg)`;
+  });
+
+  const GEIST_HOLE_QUIPS = [
+    " ← it's down there",
+    " (ripped out)",
+    " 410 Gone",
+    " stop poking the hole",
+    " only Hand of Harsh now",
+    " still gone",
+  ];
+
+  fontToggle?.addEventListener("click", () => {
+    if (geistDestroyed) {
+      geistAccuse?.classList.remove("is-visible", "is-shouting");
+      if (geistSlot) {
+        geistSlot.classList.remove("is-poked");
+        void geistSlot.offsetWidth;
+        geistSlot.classList.add("is-poked");
+      }
+      if (fontSuffix) {
+        fontSuffix.textContent = GEIST_HOLE_QUIPS[holePokes % GEIST_HOLE_QUIPS.length];
+        holePokes += 1;
+      }
+      return;
+    }
+
+    clearGeistTimers();
+    fontToggle.classList.remove("is-panicking");
+    geistClicks += 1;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (geistClicks === 1) {
+      resetGeistWave();
+      document.documentElement.dataset.font = "geist";
+      if (geistAccuseText) geistAccuseText.textContent = "who typed my name??";
+      geistAccuse?.classList.add("is-visible");
+      if (fontSuffix) fontSuffix.textContent = " ...wait";
+
+      if (reducedMotion) {
+        nameWrap?.classList.add("is-struck", "is-fixed");
+        geistTimers.push(
+          window.setTimeout(() => {
+            delete document.documentElement.dataset.font;
+            resetGeistWave();
+            if (fontSuffix) fontSuffix.textContent = ". especially Geist.";
+          }, 1800),
+        );
+        return;
+      }
+
+      geistTimers.push(
+        window.setTimeout(() => {
+          nameWrap?.classList.add("is-struck");
+          if (geistAccuseText) geistAccuseText.textContent = "ew. get it off!!";
+          geistAccuse?.classList.add("is-shouting");
+          fontToggle.classList.add("is-panicking");
+        }, 1050),
+      );
+
+      geistTimers.push(
+        window.setTimeout(() => {
+          nameWrap?.classList.add("is-fixed");
+        }, 1260),
+      );
+
+      geistTimers.push(
+        window.setTimeout(() => {
+          geistAccuse?.classList.remove("is-shouting");
+        }, 1620),
+      );
+
+      waveBlocks.forEach((el, idx) => {
+        geistTimers.push(
+          window.setTimeout(() => {
+            if (idx === 0) {
+              // Drop strike/overlay the moment .hero reverts to Hand of Harsh so two handwritten names never overlap
+              nameWrap?.classList.remove("is-struck", "is-fixed");
+              geistAccuse?.classList.remove("is-visible");
+            }
+            el.classList.add("is-rejecting");
+          }, 1900 + idx * 135),
+        );
+      });
+
+      geistTimers.push(
+        window.setTimeout(() => {
+          delete document.documentElement.dataset.font;
+          fontToggle.classList.remove("is-panicking");
+          resetGeistWave();
+          if (fontPrefix) fontPrefix.textContent = "not Inter or ";
+          if (fontSuffix) fontSuffix.textContent = ". especially Geist.";
+        }, 2850),
+      );
+    } else {
+      resetGeistWave();
+      const delay = geistTearing ? 0 : 320;
+      geistTearing = true;
+      document.documentElement.dataset.font = "geist";
+      if (geistAccuseText) geistAccuseText.textContent = "nope. tearing it out.";
+      geistAccuse?.classList.add("is-visible", "is-shouting");
+      fontToggle.classList.add("is-panicking");
+
+      geistTimers.push(
+        window.setTimeout(() => {
+          destroyGeistForever();
+          fontToggle.classList.remove("is-panicking");
+          spawnTornScrap();
+          if (fontSuffix) fontSuffix.textContent = " (torn out)";
+        }, delay),
+      );
+
+      // Stop shaking as the torn scrap breaks loose, then exit snappily like click 1
+      geistTimers.push(
+        window.setTimeout(() => {
+          geistAccuse?.classList.remove("is-shouting");
+        }, delay + 260),
+      );
+
+      geistTimers.push(
+        window.setTimeout(() => {
+          geistAccuse?.classList.remove("is-visible");
+        }, delay + 520),
+      );
+    }
+  });
+
+  copyEmail?.addEventListener("click", async () => {
+    const email = copyEmail.dataset.email ?? "";
+    try {
+      await navigator.clipboard.writeText(email);
+      copyEmail.textContent = "copied email";
+      window.setTimeout(() => {
+        copyEmail.textContent = email;
+      }, 1500);
+    } catch {
+      window.location.href = `mailto:${email}`;
+    }
+  });
+
+  const bioRow = document.getElementById("bio-row");
+  const codePhrase = document.getElementById("code-phrase");
+  const ghostRow = document.getElementById("ghost-row");
+  let suggestionState: "idle" | "preview" | "accepted" = "idle";
+  let closePreviewTimer: number | undefined;
+  let pointerHoveringCode = false;
+  let codePointerDownAt = 0;
+
+  const setSuggestion = (next: "idle" | "preview" | "accepted") => {
+    if (suggestionState === "accepted") return;
+    suggestionState = next;
+    if (bioRow) bioRow.dataset.ghost = next;
+    if (next === "accepted") {
+      window.clearTimeout(closePreviewTimer);
+      codePhrase?.removeAttribute("role");
+      codePhrase?.removeAttribute("aria-label");
+      if (document.activeElement !== codePhrase) {
+        codePhrase?.removeAttribute("tabindex");
+      }
+      window.setTimeout(() => {
+        if (bioRow) bioRow.dataset.slashed = "true";
+      }, 110);
+    }
+    requestAnimationFrame(syncOverflowState);
+  };
+
+  const openPreview = () => {
+    window.clearTimeout(closePreviewTimer);
+    if (suggestionState === "idle") setSuggestion("preview");
+  };
+
+  const scheduleClosePreview = () => {
+    window.clearTimeout(closePreviewTimer);
+    closePreviewTimer = window.setTimeout(() => {
+      if (suggestionState === "preview" && document.activeElement !== codePhrase && !pointerHoveringCode) {
+        setSuggestion("idle");
+      }
+    }, 650);
+  };
+
+  // Only open preview on mouse hover so single-taps on touchscreens reveal the preview instead of slashing immediately
+  const onCodeHoverEnter = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    pointerHoveringCode = true;
+    openPreview();
+  };
+  const onCodeHoverLeave = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    pointerHoveringCode = false;
+    scheduleClosePreview();
+  };
+
+  codePhrase?.addEventListener("pointerenter", onCodeHoverEnter);
+  codePhrase?.addEventListener("pointerleave", onCodeHoverLeave);
+  ghostRow?.addEventListener("pointerenter", onCodeHoverEnter);
+  ghostRow?.addEventListener("pointerleave", onCodeHoverLeave);
+  bioRow?.addEventListener("pointerleave", onCodeHoverLeave);
+  codePhrase?.addEventListener("pointerdown", () => {
+    codePointerDownAt = performance.now();
+  });
+  // Ignore pointer-initiated focus so first touch tap opens preview instead of slashing immediately
+  codePhrase?.addEventListener("focus", () => {
+    if (performance.now() - codePointerDownAt > 400 && codePhrase.matches(":focus-visible")) {
+      openPreview();
+    }
+  });
+  codePhrase?.addEventListener("blur", () => {
+    if (suggestionState === "accepted") {
+      codePhrase.removeAttribute("tabindex");
+      return;
+    }
+    scheduleClosePreview();
+  });
+
+  codePhrase?.addEventListener("click", () => {
+    if (suggestionState === "idle") openPreview();
+    else if (suggestionState === "preview") setSuggestion("accepted");
+  });
+  ghostRow?.addEventListener("click", () => {
+    if (suggestionState === "preview") setSuggestion("accepted");
+  });
+
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const active = document.activeElement;
+        const ownsTab = active === codePhrase || (pointerHoveringCode && (!active || active === document.body));
+        if (suggestionState === "preview" && ownsTab) {
+          e.preventDefault();
+          e.stopPropagation();
+          setSuggestion("accepted");
+          return;
+        }
+        // Swallow held-key repeat right after accepting without dropping keyboard focus
+        if (suggestionState === "accepted" && e.repeat && ownsTab) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      } else if (e.key === "Escape" && suggestionState === "preview") {
+        setSuggestion("idle");
+      }
+    },
+    { capture: true },
+  );
+
+  codePhrase?.addEventListener("keydown", (e) => {
+    if (suggestionState === "accepted") return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (suggestionState === "idle") openPreview();
+      else setSuggestion("accepted");
+    }
+  });
+
+  const avatarStage = document.getElementById("avatar-stage");
+  const noPhoto = document.getElementById("no-photo") as HTMLButtonElement | null;
+  const avatarFace = document.getElementById("avatar-face") as HTMLButtonElement | null;
+  const faceEyeL = document.getElementById("face-eye-l");
+  const faceEyeR = document.getElementById("face-eye-r");
+  const faceMouth = document.getElementById("face-mouth");
+  let circleX = 0;
+  let circleY = 0;
+  let velX = 0;
+  let velY = 0;
+  let squashX = 1;
+  let squashY = 1;
+  let targetX = 0;
+  let targetY = 0;
+  let springRaf: number | null = null;
+  let driftRaf: number | null = null;
+  let blinkTimer: number | undefined;
+  let reliefTimer: number | undefined;
+
+  type FaceMood = "idle" | "watching" | "annoyed" | "anticipate" | "teased" | "relieved";
+
+  const MOUTH_PATHS: Record<FaceMood, string> = {
+    idle: "M17.8 26.8 Q22 26.7 26.4 26.9",
+    watching: "M18 26.9 Q22 26.5 26.2 26.9",
+    annoyed: "M17.8 27.9 Q22 25.3 26.4 27.9",
+    anticipate: "M18.2 26.1 Q22 28.6 25.8 26.1",
+    teased: "M18 27.5 Q22.2 26.8 26.2 25.4",
+    relieved: "M18 25.8 Q22 29.1 26 25.8",
+  };
+
+  const setFaceMood = (mood: FaceMood) => {
+    if (!avatarFace) return;
+    avatarFace.dataset.mood = mood;
+    if (faceMouth) faceMouth.setAttribute("d", MOUTH_PATHS[mood]);
+  };
+
+  const updatePupilsAndLean = (tx: number, ty: number) => {
+    const dist = Math.hypot(tx, ty);
+    const maxShift = 2.85;
+    const scale = dist > 1 ? Math.min(maxShift, dist / 28) / dist : 0;
+    const px = +(tx * scale).toFixed(2);
+    const py = +(ty * scale).toFixed(2);
+    const tf = `translate(${px}px, ${py}px)`;
+    if (faceEyeL) faceEyeL.style.transform = tf;
+    if (faceEyeR) faceEyeR.style.transform = tf;
+
+    if (avatarFace) {
+      const lean = dist > 1 ? (dist / (dist + 12)) * (8.4 / (1 + Math.pow(dist / 72, 1.05))) : 0;
+      const lx = dist > 1 ? +((tx / dist) * lean).toFixed(2) : 0;
+      const ly = dist > 1 ? +((ty / dist) * lean).toFixed(2) : 0;
+      avatarFace.style.transform = `translate3d(${lx}px, ${ly}px, 0)`;
+    }
+  };
+
+  const renderCircle = () => {
+    if (!noPhoto || !avatarFace) return;
+    const scaleStr =
+      Math.abs(squashX - 1) > 0.004 || Math.abs(squashY - 1) > 0.004
+        ? ` scale(${squashX.toFixed(3)}, ${squashY.toFixed(3)})`
+        : "";
+    noPhoto.style.transform = `translate3d(${circleX.toFixed(2)}px, ${circleY.toFixed(2)}px, 0)${scaleStr}`;
+    const displaced = Math.hypot(circleX, circleY) > 6;
+    noPhoto.classList.toggle("is-displaced", displaced);
+    avatarFace.classList.toggle("is-revealed", displaced);
+    avatarFace.tabIndex = displaced ? 0 : -1;
+    updatePupilsAndLean(circleX, circleY);
+  };
+
+  const stopSpring = () => {
+    if (springRaf !== null) {
+      cancelAnimationFrame(springRaf);
+      springRaf = null;
+    }
+  };
+
+  const stopDrift = () => {
+    if (driftRaf !== null) {
+      cancelAnimationFrame(driftRaf);
+      driftRaf = null;
+    }
+  };
+
+  const playRelieved = () => {
+    setFaceMood("relieved");
+    avatarFace?.classList.add("is-blinking");
+    window.clearTimeout(reliefTimer);
+    reliefTimer = window.setTimeout(() => {
+      avatarFace?.classList.remove("is-blinking");
+      setFaceMood("idle");
+    }, 1250);
+  };
+
+  const springTo = (gx: number, gy: number, onArrive?: () => void) => {
+    stopSpring();
+    targetX = gx;
+    targetY = gy;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      circleX = gx;
+      circleY = gy;
+      velX = 0;
+      velY = 0;
+      renderCircle();
+      onArrive?.();
+      return;
+    }
+
+    const stiffness = 240;
+    const damping = 15.5;
+    let lastT = performance.now();
+
+    const step = (now: number) => {
+      const dt = Math.min(0.032, Math.max(0.004, (now - lastT) / 1000));
+      lastT = now;
+
+      const ax = (targetX - circleX) * stiffness - velX * damping;
+      const ay = (targetY - circleY) * stiffness - velY * damping;
+      velX += ax * dt;
+      velY += ay * dt;
+      circleX += velX * dt;
+      circleY += velY * dt;
+
+      renderCircle();
+
+      const remDist = Math.hypot(targetX - circleX, targetY - circleY);
+      const speed = Math.hypot(velX, velY);
+      if (remDist < 0.35 && speed < 1.8) {
+        circleX = targetX;
+        circleY = targetY;
+        velX = 0;
+        velY = 0;
+        renderCircle();
+        springRaf = null;
+        onArrive?.();
+        return;
+      }
+
+      springRaf = requestAnimationFrame(step);
+    };
+
+    springRaf = requestAnimationFrame(step);
+  };
+
+  if (noPhoto && avatarStage) {
+    let dragging = false;
+    let dragPointerId: number | null = null;
+    let startPx = 0;
+    let startPy = 0;
+    let baseX = 0;
+    let baseY = 0;
+    let homeLeft = 0;
+    let homeTop = 0;
+    let homeW = 44;
+    let homeH = 44;
+    let moved = false;
+    let prevDist = 0;
+    let lastMoveAt = 0;
+    let lastVisualX = 0;
+    let lastVisualY = 0;
+    let cameCloseDuringDrag = false;
+    let wasTeased = false;
+    let teaseCount = 0;
+
+    const refreshAvatarHome = () => {
+      const stageRect = avatarStage.getBoundingClientRect();
+      homeLeft = stageRect.left;
+      homeTop = stageRect.top;
+      homeW = stageRect.width || 44;
+      homeH = stageRect.height || 44;
+    };
+
+    const clampCircleToViewport = () => {
+      const pad = -9;
+      const minX = pad - homeLeft;
+      const maxX = window.innerWidth - pad - homeW - homeLeft;
+      const minY = pad - homeTop;
+      const maxY = window.innerHeight - pad - homeH - homeTop;
+      circleX = Math.max(minX, Math.min(maxX, circleX));
+      circleY = Math.max(minY, Math.min(maxY, circleY));
+    };
+
+    avatarFace?.addEventListener("click", () => {
+      if (Math.hypot(circleX, circleY) <= 6) return;
+      stopDrift();
+      teaseCount = 0;
+      setFaceMood("anticipate");
+      springTo(0, 0, playRelieved);
+    });
+
+    // Keyboard Enter/Space on #no-photo blinks the face or recalls an abandoned circle
+    noPhoto.addEventListener("click", (e) => {
+      if (e.detail !== 0) return;
+      const dist = Math.hypot(circleX, circleY);
+      if (dist <= 6 && avatarFace) {
+        setFaceMood("idle");
+        avatarFace.classList.add("is-blinking");
+        window.clearTimeout(blinkTimer);
+        blinkTimer = window.setTimeout(() => avatarFace.classList.remove("is-blinking"), 1450);
+      } else if (dist > 6) {
+        stopDrift();
+        teaseCount = 0;
+        setFaceMood("anticipate");
+        springTo(0, 0, playRelieved);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      refreshAvatarHome();
+      if (Math.hypot(circleX, circleY) > 6) {
+        clampCircleToViewport();
+        renderCircle();
+      }
+      clampLandedScrap();
+    });
+    window.addEventListener("scroll", refreshAvatarHome, { passive: true });
+
+    const startGravityDrift = () => {
+      stopDrift();
+      if (dragging || Math.hypot(circleX, circleY) <= 6) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      const RESTITUTION = 0.74;
+      const WALL_FRICTION = 0.94;
+      let lastT = performance.now();
+
+      const driftStep = (now: number) => {
+        if (dragging) {
+          driftRaf = null;
+          return;
+        }
+        const dt = Math.min(0.032, Math.max(0.004, (now - lastT) / 1000));
+        lastT = now;
+
+        const d = Math.hypot(circleX, circleY);
+        const speed = Math.hypot(velX, velY);
+
+        // Only capture magnetically when slow enough so fast flings can slingshot past the face
+        if (d < 72 && speed < 380) {
+          driftRaf = null;
+          squashX = 1;
+          squashY = 1;
+          teaseCount = 0;
+          setFaceMood("anticipate");
+          springTo(0, 0, playRelieved);
+          return;
+        }
+
+        if (d > 1) {
+          const gravA = 18 + 18500 / (d + 75);
+          velX -= (circleX / d) * gravA * dt;
+          velY -= (circleY / d) * gravA * dt;
+        }
+
+        const drag = Math.exp(-1.55 * dt);
+        velX *= drag;
+        velY *= drag;
+
+        circleX += velX * dt;
+        circleY += velY * dt;
+
+        // Negative inset compensates for ~9.5px transparent button + SVG padding so the drawn ring kisses the screen edge
+        const pad = -9;
+        const minX = pad - homeLeft;
+        const maxX = window.innerWidth - pad - homeW - homeLeft;
+        const minY = pad - homeTop;
+        const maxY = window.innerHeight - pad - homeH - homeTop;
+
+        if (circleX <= minX) {
+          circleX = minX;
+          if (velX < 0) {
+            const impact = Math.min(0.24, Math.abs(velX) / 2600);
+            squashX = 1 - impact;
+            squashY = 1 + impact;
+            velX = Math.abs(velX) * RESTITUTION;
+            velY *= WALL_FRICTION;
+          }
+        } else if (circleX >= maxX) {
+          circleX = maxX;
+          if (velX > 0) {
+            const impact = Math.min(0.24, Math.abs(velX) / 2600);
+            squashX = 1 - impact;
+            squashY = 1 + impact;
+            velX = -Math.abs(velX) * RESTITUTION;
+            velY *= WALL_FRICTION;
+          }
+        }
+
+        if (circleY <= minY) {
+          circleY = minY;
+          if (velY < 0) {
+            const impact = Math.min(0.24, Math.abs(velY) / 2600);
+            squashX = 1 + impact;
+            squashY = 1 - impact;
+            velY = Math.abs(velY) * RESTITUTION;
+            velX *= WALL_FRICTION;
+          }
+        } else if (circleY >= maxY) {
+          circleY = maxY;
+          if (velY > 0) {
+            const impact = Math.min(0.24, Math.abs(velY) / 2600);
+            squashX = 1 + impact;
+            squashY = 1 - impact;
+            velY = -Math.abs(velY) * RESTITUTION;
+            velX *= WALL_FRICTION;
+          }
+        }
+
+        const relax = Math.exp(-18 * dt);
+        squashX = 1 + (squashX - 1) * relax;
+        squashY = 1 + (squashY - 1) * relax;
+
+        const nextD = Math.hypot(circleX, circleY);
+        if (nextD > 135) {
+          if (avatarFace?.dataset.mood !== "teased") setFaceMood("annoyed");
+        } else if (nextD <= 135 && avatarFace?.dataset.mood === "annoyed") {
+          setFaceMood("watching");
+        }
+
+        renderCircle();
+        driftRaf = requestAnimationFrame(driftStep);
+      };
+
+      driftRaf = requestAnimationFrame(driftStep);
+    };
+
+    noPhoto.addEventListener("pointerdown", (e) => {
+      if ((e.pointerType === "mouse" && e.button !== 0) || dragging) return;
+      stopSpring();
+      stopDrift();
+      window.clearTimeout(reliefTimer);
+      dragging = true;
+      dragPointerId = e.pointerId;
+      moved = false;
+      cameCloseDuringDrag = false;
+      wasTeased = false;
+      prevDist = Math.hypot(circleX, circleY);
+      startPx = e.clientX;
+      startPy = e.clientY;
+      baseX = circleX;
+      baseY = circleY;
+      lastVisualX = circleX;
+      lastVisualY = circleY;
+      lastMoveAt = performance.now();
+      velX = 0;
+      velY = 0;
+      squashX = 1;
+      squashY = 1;
+      refreshAvatarHome();
+      noPhoto.classList.add("is-dragging");
+      noPhoto.classList.remove("is-indignant");
+      noPhoto.setPointerCapture(e.pointerId);
+    });
+
+    noPhoto.addEventListener("pointermove", (e) => {
+      if (!dragging || e.pointerId !== dragPointerId) return;
+      const dx = e.clientX - startPx;
+      const dy = e.clientY - startPy;
+      if (Math.hypot(dx, dy) > 4) moved = true;
+      if (!moved) return;
+
+      const pad = -9;
+      const minX = pad - homeLeft;
+      const maxX = window.innerWidth - pad - homeW - homeLeft;
+      const minY = pad - homeTop;
+      const maxY = window.innerHeight - pad - homeH - homeTop;
+
+      const rawX = baseX + dx;
+      const rawY = baseY + dy;
+      const rawDist = Math.hypot(rawX, rawY);
+
+      const pullFraction = 0.62 / (1 + Math.pow(rawDist / 68, 1.15));
+      circleX = Math.max(minX, Math.min(maxX, rawX * (1 - pullFraction)));
+      circleY = Math.max(minY, Math.min(maxY, rawY * (1 - pullFraction)));
+
+      const now = performance.now();
+      const dt = Math.max(8, now - lastMoveAt) / 1000;
+      const instVx = (circleX - lastVisualX) / dt;
+      const instVy = (circleY - lastVisualY) / dt;
+      velX = Math.max(-2400, Math.min(2400, velX * 0.42 + instVx * 0.58));
+      velY = Math.max(-2400, Math.min(2400, velY * 0.42 + instVy * 0.58));
+      lastVisualX = circleX;
+      lastVisualY = circleY;
+      lastMoveAt = now;
+
+      const dist = Math.hypot(circleX, circleY);
+
+      if (dist > 14 && dist < 72 && prevDist > 64) {
+        cameCloseDuringDrag = true;
+      }
+
+      if (dist <= 68 && dist > 6) {
+        setFaceMood("anticipate");
+        wasTeased = false;
+      } else if (cameCloseDuringDrag && dist > 90) {
+        setFaceMood("teased");
+        wasTeased = true;
+      } else if (dist > 135) {
+        setFaceMood("annoyed");
+      } else if (dist > 6) {
+        setFaceMood("watching");
+      } else {
+        setFaceMood("idle");
+      }
+
+      prevDist = dist;
+      renderCircle();
+    });
+
+    const endCircleDrag = (e: PointerEvent) => {
+      if (!dragging || e.pointerId !== dragPointerId) return;
+      dragging = false;
+      dragPointerId = null;
+      noPhoto.classList.remove("is-dragging");
+      if (noPhoto.hasPointerCapture(e.pointerId)) noPhoto.releasePointerCapture(e.pointerId);
+
+      const canceled = e.type !== "pointerup";
+      const dist = Math.hypot(circleX, circleY);
+
+      if (canceled) {
+        if (dist > 6) startGravityDrift();
+        return;
+      }
+
+      if (!moved) {
+        if (dist <= 6 && avatarFace) {
+          setFaceMood("idle");
+          avatarFace.classList.add("is-blinking");
+          window.clearTimeout(blinkTimer);
+          blinkTimer = window.setTimeout(() => avatarFace.classList.remove("is-blinking"), 1450);
+        } else if (dist > 6) {
+          teaseCount = 0;
+          setFaceMood("anticipate");
+          springTo(0, 0, playRelieved);
+        }
+        return;
+      }
+
+      // Drop stale throw velocity if the pointer paused before releasing
+      if (performance.now() - lastMoveAt > 90) {
+        velX = 0;
+        velY = 0;
+      }
+
+      const releaseSpeed = Math.hypot(velX, velY);
+
+      if (dist < 80 && releaseSpeed < 360) {
+        teaseCount = 0;
+        setFaceMood("anticipate");
+        springTo(0, 0, playRelieved);
+        return;
+      }
+
+      if (wasTeased) {
+        teaseCount += 1;
+        if (teaseCount >= 2 && dist > 70 && releaseSpeed < 300) {
+          const hop = Math.min(34, dist * 0.24);
+          springTo(circleX - (circleX / dist) * hop, circleY - (circleY / dist) * hop, startGravityDrift);
+          return;
+        }
+        noPhoto.classList.add("is-indignant");
+        window.setTimeout(() => noPhoto.classList.remove("is-indignant"), 420);
+      }
+
+      velX = Math.max(-2200, Math.min(2200, velX * 0.78));
+      velY = Math.max(-2200, Math.min(2200, velY * 0.78));
+      startGravityDrift();
+    };
+
+    noPhoto.addEventListener("pointerup", endCircleDrag);
+    noPhoto.addEventListener("pointercancel", endCircleDrag);
+    noPhoto.addEventListener("lostpointercapture", endCircleDrag);
+  }
+
+  const blogBox = document.getElementById("blog-box") as HTMLAnchorElement | null;
+  const projectsBox = document.getElementById("projects-box") as HTMLButtonElement | null;
+  const snapGuide = document.getElementById("snap-guide");
+  const projectQuip = document.getElementById("project-quip");
+  const pickProjectRoast = createProjectRoastEngine();
+
+  let blogOffsetY = 0;
+  let projectsOffsetY = 3;
+  let projectInteracted = false;
+  let lifetimeProjectClicks = getLifetimeProjectClicks();
+  let rattleTimer: number | undefined;
+  let projectsSnapTimer: number | undefined;
+
+  const applyBoxOffsets = (animate = true) => {
+    if (blogBox) {
+      blogBox.classList.toggle("is-settling", animate);
+      blogBox.style.setProperty("--y", `${blogOffsetY}px`);
+    }
+    if (projectsBox) {
+      projectsBox.classList.toggle("is-settling", animate);
+      projectsBox.style.setProperty("--y", `${projectsOffsetY}px`);
+    }
+  };
+  applyBoxOffsets(false);
+
+  const rattleRedX = () => {
+    if (!projectsBox) return;
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    projectsBox.style.setProperty("--strike-rot", `${dir * (5.5 + Math.random() * 3.5)}deg`);
+    projectsBox.style.setProperty("--strike-x", `${dir * 3}px`);
+    projectsBox.classList.add("is-rattled");
+    window.clearTimeout(rattleTimer);
+    rattleTimer = window.setTimeout(() => {
+      projectsBox.style.setProperty("--strike-rot", "0deg");
+      projectsBox.style.setProperty("--strike-x", "0px");
+      projectsBox.classList.remove("is-rattled");
+    }, 1700);
+  };
+
+  const showProjectRoast = (event: Parameters<typeof pickProjectRoast>[0]) => {
+    projectInteracted = true;
+    projectsBox?.classList.remove("is-hinting");
+    const result = pickProjectRoast(event);
+    lifetimeProjectClicks = result.lifetimeClicks;
+    if (projectQuip) {
+      projectQuip.textContent = result.text;
+      projectQuip.classList.add("is-visible");
+    }
+    if (result.rattle) rattleRedX();
+  };
+
+  if (projectsBox && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    window.setTimeout(() => {
+      if (projectInteracted) return;
+      projectsBox.classList.add("is-hinting");
+      window.setTimeout(() => projectsBox.classList.remove("is-hinting"), 520);
+    }, 3200);
+  }
+
+  if (projectsBox) {
+    let dragging = false;
+    let dragPointerId: number | null = null;
+    let startY = 0;
+    let downAt = 0;
+    let baseY = projectsOffsetY;
+    let moved = false;
+    let snapped = false;
+
+    let lastShakeX = 0;
+    let lastShakeDir = 0;
+    let shakeFlips = 0;
+    let shakeWindowStart = 0;
+    let lastRageAt = 0;
+
+    projectsBox.addEventListener("pointermove", (e) => {
+      if (!dragging) {
+        if (e.pointerType !== "mouse") return;
+        const now = performance.now();
+        if (lastShakeX !== 0) {
+          const dx = e.clientX - lastShakeX;
+          if (Math.abs(dx) >= 7) {
+            const dir = dx > 0 ? 1 : -1;
+            if (lastShakeDir !== 0 && dir !== lastShakeDir) {
+              if (now - shakeWindowStart > 550) {
+                shakeWindowStart = now;
+                shakeFlips = 1;
+              } else {
+                shakeFlips += 1;
+                if (shakeFlips >= 4 && now - lastRageAt > 2000) {
+                  shakeFlips = 0;
+                  lastRageAt = now;
+                  showProjectRoast({ source: "rage" });
+                }
+              }
+            }
+            lastShakeDir = dir;
+          }
+        }
+        lastShakeX = e.clientX;
+        return;
+      }
+
+      if (e.pointerId !== dragPointerId) return;
+      const dy = e.clientY - startY;
+      if (Math.abs(dy) > 4) moved = true;
+      if (!moved) return;
+      const next = Math.max(-10, Math.min(14, baseY + dy));
+      projectsOffsetY = next;
+      snapped = Math.abs(projectsOffsetY - blogOffsetY) <= 1.75;
+      if (snapped) projectsOffsetY = blogOffsetY;
+      snapGuide?.classList.toggle("is-visible", snapped);
+      if (snapGuide) snapGuide.style.setProperty("--guide-y", `${blogOffsetY}px`);
+      applyBoxOffsets(false);
+    });
+
+    projectsBox.addEventListener("pointerleave", () => {
+      lastShakeX = 0;
+      lastShakeDir = 0;
+      shakeFlips = 0;
+    });
+
+    projectsBox.addEventListener("pointerdown", (e) => {
+      if ((e.pointerType === "mouse" && e.button !== 0) || dragging) return;
+      window.clearTimeout(projectsSnapTimer);
+      dragging = true;
+      dragPointerId = e.pointerId;
+      moved = false;
+      snapped = false;
+      startY = e.clientY;
+      downAt = performance.now();
+      baseY = projectsOffsetY;
+      projectsBox.classList.add("is-dragging");
+      projectsBox.classList.remove("is-settling");
+      projectsBox.setPointerCapture(e.pointerId);
+    });
+
+    const endProjectsDrag = (e: PointerEvent) => {
+      if (!dragging || e.pointerId !== dragPointerId) return;
+      dragging = false;
+      dragPointerId = null;
+      projectsBox.classList.remove("is-dragging");
+      if (projectsBox.hasPointerCapture(e.pointerId)) projectsBox.releasePointerCapture(e.pointerId);
+      snapGuide?.classList.remove("is-visible");
+
+      if (e.type !== "pointerup") {
+        projectsOffsetY = blogOffsetY === 0 ? 3 : 0;
+        applyBoxOffsets(true);
+        return;
+      }
+
+      if (!moved) {
+        const holdMs = performance.now() - downAt;
+        showProjectRoast({ holdMs, source: "pointer" });
+        return;
+      }
+
+      if (snapped) {
+        projectsOffsetY = blogOffsetY;
+        applyBoxOffsets(true);
+        const nextBlogY = blogOffsetY === 0 ? 3 : 0;
+        window.clearTimeout(projectsSnapTimer);
+        projectsSnapTimer = window.setTimeout(() => {
+          blogOffsetY = nextBlogY;
+          applyBoxOffsets(true);
+        }, 100);
+      } else {
+        projectsOffsetY = blogOffsetY === 0 ? 3 : 0;
+        applyBoxOffsets(true);
+      }
+    };
+
+    projectsBox.addEventListener("pointerup", endProjectsDrag);
+    projectsBox.addEventListener("pointercancel", endProjectsDrag);
+    projectsBox.addEventListener("lostpointercapture", endProjectsDrag);
+
+    // e.detail === 0 distinguishes keyboard Enter/Space activation from pointer clicks
+    projectsBox.addEventListener("click", (e) => {
+      if (e.detail === 0) {
+        showProjectRoast({ source: "keyboard" });
+      }
+    });
+
+    projectsBox.addEventListener("contextmenu", () => {
+      showProjectRoast({ source: "rightclick" });
+    });
+  }
+
+  const doodleCanvas = document.getElementById("doodle-canvas") as HTMLCanvasElement | null;
+  const inkCorner = document.getElementById("ink-corner");
+  const inkMeter = document.getElementById("ink-meter");
+  const inkNext = document.getElementById("ink-next");
+  const inkAnnounce = document.getElementById("ink-announce");
+  const clearInkBtn = document.getElementById("clear-ink") as HTMLButtonElement | null;
+  const inkToggleBtn = document.getElementById("ink-toggle") as HTMLButtonElement | null;
+  const inkColorLabel = document.getElementById("ink-color-label");
+  const nextClearQuip = createClearInkQuip();
+
+  let secretBlueUnlocked = false;
+  let getDrawnCm = () => 0;
+  let enableSecretBlueInk = () => {};
+
+  if (doodleCanvas) {
+    const ctx = doodleCanvas.getContext("2d");
+    const committedCanvas = document.createElement("canvas");
+    const committedCtx = committedCanvas.getContext("2d");
+
+    type InkTone = "fg" | "note" | "blue";
+    type Stroke = { tone: InkTone; pts: { x: number; y: number }[] };
+    type ActiveStroke = Stroke & {
+      px: number;
+      startX: number;
+      startY: number;
+      interactiveEl: Element | null;
+      overflowTouch: boolean;
+      committed: boolean;
+    };
+
+    const strokes: Stroke[] = [];
+    const activeStrokes = new Map<number, ActiveStroke>();
+    let currentTone: InkTone = "note";
+    let totalPx = 0;
+    let erasing = false;
+    let lastTierIndex = -1;
+    let levelUpTimer: number | undefined;
+    let clearMessageTimer: number | undefined;
+    let suppressClickEl: Element | null = null;
+    let suppressClickTimer: number | undefined;
+    let drawRaf: number | null = null;
+    let resizeRaf: number | null = null;
+
+    // Cached layout & theme values to avoid getComputedStyle / getBoundingClientRect on pointermove
+    const coarseQuery = window.matchMedia("(pointer: coarse)");
+    let pxToCm = coarseQuery.matches ? 0.016 : 0.02;
+    let canvasW = window.innerWidth;
+    let canvasH = window.innerHeight;
+    let canvasScaleX = 1;
+    let canvasScaleY = 1;
+    let cachedColors: Record<InkTone, string> = { fg: "#eceae4", note: "#e57373", blue: "#6aa1ff" };
+
+    const refreshColors = () => {
+      const css = getComputedStyle(document.documentElement);
+      cachedColors = {
+        fg: css.getPropertyValue("--fg").trim() || "#eceae4",
+        note: css.getPropertyValue("--note").trim() || "#e57373",
+        blue: css.getPropertyValue("--ink-blue").trim() || "#6aa1ff",
+      };
+    };
+    refreshColors();
+
+    const getActivePx = () => {
+      let sum = 0;
+      for (const s of activeStrokes.values()) {
+        if (s.committed) sum += s.px;
+      }
+      return sum;
+    };
+
+    getDrawnCm = () => (totalPx + getActivePx()) * pxToCm;
+
+    const getToneLabel = (tone: InkTone) => {
+      if (tone === "note") return "red";
+      if (tone === "blue") return "blue";
+      return isLightTheme() ? "black" : "white";
+    };
+
+    const syncInkLabel = () => {
+      if (!inkColorLabel) return;
+      inkColorLabel.textContent = getToneLabel(currentTone);
+      inkColorLabel.dataset.tone = currentTone;
+    };
+    syncInkLabel();
+
+    const paintStroke = (targetCtx: CanvasRenderingContext2D, stroke: Stroke) => {
+      const pts = stroke.pts;
+      if (pts.length < 2) return;
+      targetCtx.lineWidth = 1.9;
+      targetCtx.lineCap = "round";
+      targetCtx.lineJoin = "round";
+      targetCtx.globalAlpha = 0.84;
+      targetCtx.strokeStyle = cachedColors[stroke.tone];
+      targetCtx.beginPath();
+      targetCtx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+        const my = (pts[i].y + pts[i + 1].y) * 0.5;
+        targetCtx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+      }
+      const last = pts[pts.length - 1];
+      targetCtx.lineTo(last.x, last.y);
+      targetCtx.stroke();
+    };
+
+    const rebuildCommittedBuffer = () => {
+      if (!committedCtx) return;
+      committedCtx.setTransform(canvasScaleX, 0, 0, canvasScaleY, 0, 0);
+      committedCtx.clearRect(0, 0, canvasW, canvasH);
+      for (const stroke of strokes) paintStroke(committedCtx, stroke);
+    };
+
+    const drawFrame = (clipRightPx?: number) => {
+      if (!ctx) return;
+      ctx.setTransform(canvasScaleX, 0, 0, canvasScaleY, 0, 0);
+      ctx.clearRect(0, 0, canvasW, canvasH);
+
+      ctx.save();
+      if (clipRightPx !== undefined) {
+        ctx.beginPath();
+        ctx.rect(clipRightPx, 0, Math.max(0, canvasW - clipRightPx), canvasH);
+        ctx.clip();
+      }
+
+      if (committedCanvas.width > 0 && committedCanvas.height > 0) {
+        ctx.globalAlpha = 1;
+        ctx.drawImage(committedCanvas, 0, 0, canvasW, canvasH);
+      }
+
+      for (const stroke of activeStrokes.values()) {
+        if (stroke.committed) paintStroke(ctx, stroke);
+      }
+      ctx.restore();
+
+      if (clipRightPx !== undefined && clipRightPx > 0 && clipRightPx < canvasW) {
+        const grad = ctx.createLinearGradient(clipRightPx - 28, 0, clipRightPx + 14, 0);
+        grad.addColorStop(0, "transparent");
+        grad.addColorStop(0.65, cachedColors.note);
+        grad.addColorStop(1, "transparent");
+        ctx.save();
+        ctx.globalAlpha = 0.18;
+        ctx.fillStyle = grad;
+        ctx.fillRect(clipRightPx - 28, 0, 42, canvasH);
+        ctx.restore();
+      }
+    };
+
+    const scheduleDraw = () => {
+      if (drawRaf !== null || erasing) return;
+      drawRaf = requestAnimationFrame(() => {
+        drawRaf = null;
+        drawFrame();
+      });
+    };
+
+    const syncCanvasMetrics = (forceRebuild = false) => {
+      // Support native @3x Retina on iOS Safari (capping at 2 makes 3x iPhones upscale blurrily)
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const rect = doodleCanvas.getBoundingClientRect();
+      const w = Math.max(1, rect.width || window.innerWidth);
+      const h = Math.max(1, rect.height || window.innerHeight);
+      const targetW = Math.round(w * dpr);
+      const targetH = Math.round(h * dpr);
+      const resized = doodleCanvas.width !== targetW || doodleCanvas.height !== targetH;
+
+      canvasW = w;
+      canvasH = h;
+      canvasScaleX = targetW / w;
+      canvasScaleY = targetH / h;
+
+      if (resized) {
+        doodleCanvas.width = targetW;
+        doodleCanvas.height = targetH;
+        committedCanvas.width = targetW;
+        committedCanvas.height = targetH;
+      }
+      if (resized || forceRebuild) rebuildCommittedBuffer();
+      drawFrame();
+      syncOverflowState();
+    };
+
+    const updateMeter = () => {
+      if (!inkCorner || !inkMeter) return;
+      const cm = (totalPx + getActivePx()) * pxToCm;
+      if (cm > 0.15) {
+        window.clearTimeout(clearMessageTimer);
+        inkCorner.dataset.mode = "meter";
+        const snap = describeInkDistance(cm);
+        inkMeter.textContent = snap.text;
+        if (inkNext) {
+          inkNext.textContent = snap.nextTeaser ? `· ${snap.nextTeaser}` : "";
+        }
+        if (lastTierIndex >= 0 && snap.tierIndex > lastTierIndex) {
+          inkCorner.dataset.levelup = "true";
+          if (inkAnnounce) inkAnnounce.textContent = snap.text;
+          window.clearTimeout(levelUpTimer);
+          levelUpTimer = window.setTimeout(() => {
+            delete inkCorner.dataset.levelup;
+          }, 520);
+        }
+        lastTierIndex = snap.tierIndex;
+      } else if (inkCorner.dataset.mode === "meter") {
+        inkCorner.dataset.mode = "idle";
+        inkMeter.textContent = "";
+        if (inkNext) inkNext.textContent = "";
+        lastTierIndex = -1;
+      }
+    };
+
+    // Only reserve draggable controls; links/buttons commit to drawing past 6px and cancel only their own click
+    const isDraggableControl = (target: EventTarget | null) => {
+      if (!(target instanceof Element)) return true;
+      return Boolean(target.closest("#no-photo, #projects-box, input, textarea"));
+    };
+
+    const findInteractiveEl = (target: EventTarget | null): Element | null => {
+      if (!(target instanceof Element)) return null;
+      return target.closest("a, button, .code-phrase, .ghost-row, .toolbar");
+    };
+
+    canvasWrap?.addEventListener("dragstart", (e) => {
+      if (e.target instanceof Element && e.target.closest("a")) e.preventDefault();
+    });
+
+    document.addEventListener(
+      "click",
+      (e) => {
+        if (!suppressClickEl) return;
+        const target = e.target instanceof Element ? e.target : null;
+        if (target && (target === suppressClickEl || suppressClickEl.contains(target))) {
+          e.preventDefault();
+          e.stopPropagation();
+          suppressClickEl = null;
+          window.clearTimeout(suppressClickTimer);
+        }
+      },
+      { capture: true },
+    );
+
+    document.addEventListener("pointerdown", (e) => {
+      if (erasing || (e.pointerType === "mouse" && e.button !== 0) || isDraggableControl(e.target)) return;
+      const interactiveEl = findInteractiveEl(e.target);
+      const overflowTouch = e.pointerType === "touch" && canvasWrap?.dataset.overflow === "true";
+      const committed = !interactiveEl && !overflowTouch;
+      activeStrokes.set(e.pointerId, {
+        tone: currentTone,
+        pts: [{ x: e.clientX, y: e.clientY }],
+        px: 0,
+        startX: e.clientX,
+        startY: e.clientY,
+        interactiveEl,
+        overflowTouch,
+        committed,
+      });
+      if (committed) document.body.classList.add("is-doodling");
+    });
+
+    document.addEventListener("pointermove", (e) => {
+      const stroke = activeStrokes.get(e.pointerId);
+      if (!stroke) return;
+
+      if (!stroke.committed) {
+        const dx = e.clientX - stroke.startX;
+        const dy = e.clientY - stroke.startY;
+        const travel = Math.hypot(dx, dy);
+        if (travel <= 6) return;
+        // Let vertical touch gestures scroll overflowing pages without flashing phantom ink
+        if (stroke.overflowTouch && Math.abs(dy) > Math.abs(dx)) {
+          activeStrokes.delete(e.pointerId);
+          return;
+        }
+        stroke.committed = true;
+        stroke.px = travel;
+        stroke.pts.push({ x: e.clientX, y: e.clientY });
+        document.body.classList.add("is-doodling");
+        scheduleDraw();
+        updateMeter();
+        return;
+      }
+
+      const last = stroke.pts[stroke.pts.length - 1];
+      const seg = Math.hypot(e.clientX - last.x, e.clientY - last.y);
+      if (seg < 2.2) return;
+      stroke.px += seg;
+      stroke.pts.push({ x: e.clientX, y: e.clientY });
+      scheduleDraw();
+      updateMeter();
+    });
+
+    const endDoodle = (e: PointerEvent) => {
+      const stroke = activeStrokes.get(e.pointerId);
+      if (!stroke) return;
+      activeStrokes.delete(e.pointerId);
+      if (![...activeStrokes.values()].some((s) => s.committed)) {
+        document.body.classList.remove("is-doodling");
+      }
+
+      const canceled = e.type !== "pointerup";
+      if (!canceled && stroke.committed && stroke.px > 6) {
+        if (stroke.interactiveEl) {
+          suppressClickEl = stroke.interactiveEl;
+          window.clearTimeout(suppressClickTimer);
+          suppressClickTimer = window.setTimeout(() => {
+            suppressClickEl = null;
+          }, 260);
+        }
+        const saved: Stroke = { tone: stroke.tone, pts: stroke.pts };
+        strokes.push(saved);
+        if (committedCtx) {
+          committedCtx.setTransform(canvasScaleX, 0, 0, canvasScaleY, 0, 0);
+          paintStroke(committedCtx, saved);
+        }
+        totalPx += stroke.px;
+        if (clearInkBtn) clearInkBtn.hidden = false;
+        if (inkToggleBtn) inkToggleBtn.hidden = false;
+      }
+      scheduleDraw();
+      updateMeter();
+    };
+
+    document.addEventListener("pointerup", endDoodle);
+    document.addEventListener("pointercancel", endDoodle);
+    window.addEventListener("blur", () => {
+      if (activeStrokes.size === 0) return;
+      activeStrokes.clear();
+      document.body.classList.remove("is-doodling");
+      scheduleDraw();
+      updateMeter();
+    });
+
+    enableSecretBlueInk = () => {
+      secretBlueUnlocked = true;
+      currentTone = "blue";
+      syncInkLabel();
+      if (inkToggleBtn) inkToggleBtn.hidden = false;
+    };
+
+    inkToggleBtn?.addEventListener("click", () => {
+      const order: InkTone[] = secretBlueUnlocked ? ["note", "fg", "blue"] : ["note", "fg"];
+      const nextIdx = (order.indexOf(currentTone) + 1) % order.length;
+      currentTone = order[nextIdx];
+      syncInkLabel();
+    });
+
+    clearInkBtn?.addEventListener("click", () => {
+      if (erasing || strokes.length === 0) return;
+      erasing = true;
+      if (drawRaf !== null) {
+        cancelAnimationFrame(drawRaf);
+        drawRaf = null;
+      }
+      const erasedCm = totalPx * pxToCm;
+      const farewell = nextClearQuip(erasedCm);
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      const finishErase = () => {
+        strokes.length = 0;
+        activeStrokes.clear();
+        document.body.classList.remove("is-doodling");
+        totalPx = 0;
+        lastTierIndex = -1;
+        erasing = false;
+        clearInkBtn.hidden = true;
+        if (inkToggleBtn && !secretBlueUnlocked) inkToggleBtn.hidden = true;
+        if (committedCtx) {
+          committedCtx.setTransform(canvasScaleX, 0, 0, canvasScaleY, 0, 0);
+          committedCtx.clearRect(0, 0, canvasW, canvasH);
+        }
+        drawFrame();
+
+        if (inkCorner && inkMeter) {
+          inkCorner.dataset.mode = "farewell";
+          inkMeter.textContent = farewell;
+          if (inkNext) inkNext.textContent = "";
+          if (inkAnnounce) inkAnnounce.textContent = farewell;
+          window.clearTimeout(clearMessageTimer);
+          clearMessageTimer = window.setTimeout(() => {
+            if (totalPx === 0 && activeStrokes.size === 0) {
+              inkCorner.dataset.mode = "idle";
+              inkMeter.textContent = "";
+            }
+          }, 2200);
+        }
+      };
+
+      if (reducedMotion) {
+        finishErase();
+        return;
+      }
+
+      const duration = 300;
+      const start = performance.now();
+      const w = canvasW;
+
+      const tick = (now: number) => {
+        const p = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        drawFrame(eased * (w + 40));
+        if (p < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          finishErase();
+        }
+      };
+      requestAnimationFrame(tick);
+    });
+
+    const scheduleResizeSync = () => {
+      if (resizeRaf !== null) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = null;
+        syncCanvasMetrics(false);
+      });
+    };
+
+    coarseQuery.addEventListener("change", () => {
+      pxToCm = coarseQuery.matches ? 0.016 : 0.02;
+    });
+    window.addEventListener("resize", scheduleResizeSync);
+    window.visualViewport?.addEventListener("resize", scheduleResizeSync);
+    window.addEventListener("hrvs:themechange", () => {
+      refreshColors();
+      syncInkLabel();
+      rebuildCommittedBuffer();
+      drawFrame();
+    });
+    syncCanvasMetrics(true);
+  }
+
+  console.log(
+    "%coh, hi. %ctry %charsh()",
+    "font-size: 15px; font-weight: 600; color: #c53b3b;",
+    "font-size: 12px; color: #76746e;",
+    "font-size: 12px; font-weight: 600; color: #c53b3b;",
+  );
+
+  let consoleProjectCalls = 0;
+  const consoleApi = {
+    harsh() {
+      const drawnCm = getDrawnCm();
+      console.log(
+        `%c  • _ •\n%cHand of Harsh · 118 custom glyphs · zero trackers\ngeist: ${geistDestroyed ? "torn out" : "barely tolerated"} · ink drawn: ${drawnCm.toFixed(1)} cm · [Projects] clicks: ${lifetimeProjectClicks}\n%calso try %cprojects()%c or %cgeist()%c (and maybe inspect the crooked circle)`,
+        "font-size: 16px; color: #c53b3b;",
+        "font-size: 12px; color: #76746e; line-height: 1.6;",
+        "font-size: 12px; color: #76746e;",
+        "font-size: 12px; font-weight: 600; color: #c53b3b;",
+        "font-size: 12px; color: #76746e;",
+        "font-size: 12px; font-weight: 600; color: #c53b3b;",
+        "font-size: 12px; color: #76746e;",
+      );
+      return "hi";
+    },
+    projects() {
+      consoleProjectCalls += 1;
+      const replies = [
+        "still 0. nice try though.",
+        "calling projects() in the console doesn't create one either.",
+        "[] // empty array, just like the UI promised.",
+        "404: projects not found (even with root access).",
+      ];
+      const msg = replies[(consoleProjectCalls - 1) % replies.length];
+      console.log(`%c${msg}`, "color: #c53b3b;");
+      return [];
+    },
+    geist() {
+      const msg = geistDestroyed
+        ? "Geist is already torn out. long live Hand of Harsh."
+        : "nice try. click 'not Inter or Geist' on the page if you dare.";
+      console.log(`%c${msg}`, "color: #c53b3b;");
+      return msg;
+    },
+    secret() {
+      nameWrap?.classList.add("is-blue-ink");
+      inkCorner?.classList.add("is-blue-ink");
+      window.setTimeout(() => {
+        enableSecretBlueInk();
+      }, 240);
+      window.setTimeout(() => {
+        nameWrap?.classList.remove("is-blue-ink");
+        inkCorner?.classList.remove("is-blue-ink");
+      }, 1500);
+      console.log("%ctry the pen ↗", "font-size: 13px; font-weight: 600; color: #2254c5;");
+      return "blue pen unlocked";
+    },
+  };
+
+  Object.assign(window, consoleApi);
 </script>
 
 <style>
-  /* Hero */
+  :global(body.is-doodling) {
+    cursor: crosshair;
+  }
 
-  .hero {
+  .doodle-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  .canvas {
+    position: relative;
+    z-index: 5;
     min-height: 100svh;
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: clamp(3.25rem, 10vh, 6.75rem) clamp(1.25rem, 5vw, 2.5rem) 4rem;
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
-    padding: 8rem 0 2.5rem;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
 
-  .hero + :global(.section) {
-    border-top: 0;
+  .ink-corner {
+    position: fixed;
+    top: 1.25rem;
+    left: clamp(1.1rem, 3vw, 1.85rem);
+    z-index: 15;
+    min-height: 1.7rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.94rem;
+    line-height: 1.3;
+    color: var(--muted);
+    pointer-events: none;
+    /* Paper-colored stroke painted behind fill keeps text legible over doodles with no background box */
+    paint-order: stroke fill;
+    -webkit-text-stroke: 4px var(--bg);
   }
 
-  .statement {
-    font-size: clamp(2.25rem, 5.6vw, 5.25rem);
-    font-weight: 500;
-    line-height: 1.02;
-    letter-spacing: -0.045em;
-    max-width: 20ch;
-    text-wrap: balance;
+  .ink-corner :global(.corner-squiggle) {
+    flex-shrink: 0;
+    width: 26px;
+    height: 12px;
+    color: var(--faint);
+    opacity: 0.48;
+    filter: drop-shadow(0 0 2px var(--bg)) drop-shadow(0 0 5px var(--bg));
+    transition: opacity 0.25s var(--ease);
   }
 
-  .statement span {
-    display: block;
+  .ink-corner[data-mode="meter"] :global(.corner-squiggle),
+  .ink-corner[data-mode="farewell"] :global(.corner-squiggle) {
+    opacity: 0.72;
   }
 
-  .hero-meta {
+  .ink-meter {
+    opacity: 0;
+    transition:
+      opacity 0.22s var(--ease),
+      color 0.24s var(--ease),
+      transform 0.24s var(--ease);
+  }
+
+  .ink-next {
+    opacity: 0;
+    color: var(--faint);
+    font-size: 0.9em;
+    transition: opacity 0.22s var(--ease);
+  }
+
+  .ink-corner[data-mode="meter"] .ink-meter,
+  .ink-corner[data-mode="farewell"] .ink-meter {
+    opacity: 0.92;
+  }
+
+  .ink-corner[data-mode="meter"] .ink-next {
+    opacity: 0.85;
+  }
+
+  .ink-corner[data-levelup="true"] .ink-meter {
+    color: var(--note);
+    transform: translateY(-1px);
+  }
+
+  .ink-corner[data-mode="farewell"] .ink-meter {
+    color: var(--note);
+  }
+
+  .toolbar {
+    position: fixed;
+    top: 1.15rem;
+    right: clamp(1rem, 3vw, 1.75rem);
+    z-index: 20;
     display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-top: clamp(3rem, 10vh, 7rem);
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--line);
+    align-items: center;
+    gap: 0.25rem;
   }
 
-  .hero-meta p {
-    white-space: nowrap;
+  .toolbar-btn {
+    font-size: 0.96rem;
+    color: var(--muted);
+    padding: 0.35rem 0.65rem;
+    border-radius: 6px;
+    paint-order: stroke fill;
+    -webkit-text-stroke: 4px var(--bg);
+    transition:
+      color 0.2s var(--ease),
+      background-color 0.2s var(--ease);
   }
 
-  .clock {
-    color: var(--fg);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Work */
-
-  .project {
-    --title-size: clamp(1.35rem, 2.2vw, 1.75rem);
-    --title-line: calc(var(--title-size) * 1.1);
-
-    display: grid;
-    grid-template-columns: 2.5rem minmax(0, 1fr) 5rem 9rem;
-    align-items: start;
-    gap: 1.5rem;
-    padding: 1.75rem 0;
-    border-bottom: 1px solid var(--line);
-    transition: opacity 0.35s var(--ease);
-    scroll-margin-top: 30svh;
-  }
-
-  .project:first-child {
-    padding-top: 0;
-  }
-
-  .project:last-child {
-    padding-bottom: 0;
-    border-bottom: 0;
-  }
-
-  @media (hover: hover) {
-    .projects:hover .project:not(:hover) {
-      opacity: 0.3;
+  @media (hover: hover) and (pointer: fine) {
+    .toolbar-btn:hover {
+      color: var(--fg);
+      background: var(--hover-wash);
     }
   }
 
-  .name {
-    font-size: var(--title-size);
-    font-weight: 500;
-    letter-spacing: -0.03em;
-    line-height: var(--title-line);
+  .toolbar-btn:active {
+    opacity: 0.65;
   }
 
-  /* Centre the small labels on the title's first line */
-  .index,
-  .platform,
-  .links {
-    line-height: var(--title-line);
+  .notes-toggle span,
+  .clear-ink {
+    color: var(--note);
   }
 
-  .arrow {
-    display: inline-block;
-    margin-left: 0.1em;
-    font-weight: 300;
+  .ink-toggle span[data-tone="fg"] {
+    color: var(--fg);
+  }
+
+  .ink-toggle span[data-tone="note"] {
+    color: var(--note);
+  }
+
+  .ink-toggle span[data-tone="blue"] {
+    color: var(--ink-blue);
+  }
+
+  .sheet {
+    position: relative;
+    width: 100%;
+    max-width: 33rem;
+    margin: 0 auto;
+  }
+
+  .hero {
+    position: relative;
+  }
+
+  /* Always Hand of Harsh even while the page is temporarily in Geist */
+  .geist-accuse {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 0.15rem);
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 0.35rem;
+    font-family: var(--hand);
+    font-size: clamp(1.18rem, 2.5vw, 1.4rem);
+    line-height: 1.15;
+    color: var(--note);
     opacity: 0;
-    transform: translateX(-6px);
+    transform: translateY(5px) rotate(-2deg);
+    pointer-events: none;
+    will-change: opacity, transform;
     transition:
-      opacity 0.3s var(--ease),
-      transform 0.4s var(--ease);
+      opacity 0.22s var(--ease),
+      transform 0.24s var(--ease);
   }
 
-  .email .arrow {
-    transform: translate(-6px, 6px);
+  .geist-accuse.is-visible {
+    opacity: 1;
+    transform: translateY(0) rotate(-1.6deg);
   }
 
-  .name:hover .arrow,
-  .name:focus-visible .arrow,
-  .email:hover .arrow,
-  .email:focus-visible .arrow {
+  .geist-accuse.is-shouting {
+    animation: geist-panic 0.24s linear infinite;
+  }
+
+  .accuse-arrow {
+    width: 34px;
+    height: 24px;
+    color: var(--note);
+    transform: translateY(4px);
+  }
+
+  .greeting {
+    font-size: clamp(2.85rem, 8.6vw, 4.35rem);
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+  }
+
+  .name-wrap {
+    position: relative;
+    display: inline-block;
+    transition: color 0.32s var(--ease);
+  }
+
+  .name-wrap.is-blue-ink {
+    color: var(--ink-blue);
+  }
+
+  .ink-corner.is-blue-ink :global(.corner-squiggle) {
+    color: var(--ink-blue);
+    opacity: 0.95;
+  }
+
+  .name-strike {
+    position: absolute;
+    inset: -4% -6%;
+    width: 112%;
+    height: 108%;
+    color: var(--note);
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .name-strike path {
+    stroke-dasharray: 220;
+    stroke-dashoffset: 220;
+    transition: stroke-dashoffset 0.24s var(--ease);
+  }
+
+  .name-strike .ns-2 {
+    transition-delay: 0.11s;
+  }
+
+  .name-wrap.is-struck .name-strike {
+    opacity: 1;
+  }
+
+  .name-wrap.is-struck .name-strike path {
+    stroke-dashoffset: 0;
+  }
+
+  .name-wrap.is-struck .name-text {
+    opacity: 0.42;
+    transition: opacity 0.2s ease;
+  }
+
+  .name-hand-fix {
+    position: absolute;
+    left: 2%;
+    top: -0.68em;
+    font-family: var(--hand);
+    font-size: 0.92em;
+    color: var(--note);
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(8px) rotate(-6deg) scale(0.92);
+    pointer-events: none;
+    transition:
+      opacity 0.2s var(--ease),
+      transform 0.26s var(--ease);
+  }
+
+  .name-wrap.is-fixed .name-hand-fix {
+    opacity: 1;
+    transform: translateY(0) rotate(-3.5deg) scale(1);
+  }
+
+  [data-geist-wave].is-rejecting {
+    --font-active: var(--hand);
+    font-family: var(--hand);
+    animation: geist-reject 0.28s var(--ease);
+  }
+
+  @keyframes geist-reject {
+    0% {
+      transform: translateX(0);
+    }
+    28% {
+      transform: translateX(-4px) rotate(-0.35deg);
+    }
+    65% {
+      transform: translateX(3px) rotate(0.25deg);
+    }
+    100% {
+      transform: translateX(0);
+    }
+  }
+
+  .bio-row {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    margin-top: 1.4rem;
+  }
+
+  .bio {
+    font-size: clamp(1.22rem, 2.8vw, 1.42rem);
+    line-height: 1.5;
+    color: var(--fg);
+  }
+
+  .code-phrase {
+    position: relative;
+    display: inline-block;
+    padding: 0.1rem 0.15rem 0.2rem 0;
+    cursor: pointer;
+    border-radius: 3px;
+  }
+
+  .period-dot {
+    display: inline-block;
+    transition: transform 0.2s var(--ease);
+  }
+
+  .bio-row[data-slashed="true"] .period-dot {
+    transform: scale(1.28);
+    text-shadow: 0.45px 0 0 currentColor;
+  }
+
+  .caret {
+    display: inline-block;
+    width: 1.5px;
+    height: 0.9em;
+    margin-left: 1px;
+    vertical-align: -0.1em;
+    background: var(--faint);
+    opacity: 0.55;
+    animation: caret-blink 1.4s steps(2, start) infinite;
+    transition: opacity 0.16s var(--ease);
+  }
+
+  .bio-row[data-ghost="accepted"] .caret {
+    opacity: 0;
+    animation: none;
+  }
+
+  @keyframes caret-blink {
+    0%,
+    48% {
+      opacity: 0.55;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  .ghost-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem;
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    margin-top: 0;
+    font-size: 1.08rem;
+    line-height: 1.45;
+    color: var(--faint);
+    cursor: pointer;
+    transition:
+      max-height 0.24s var(--ease),
+      opacity 0.2s var(--ease),
+      margin-top 0.22s var(--ease),
+      visibility 0.22s var(--ease);
+  }
+
+  .bio-row[data-ghost="preview"] .ghost-row,
+  .bio-row[data-ghost="accepted"] .ghost-row {
+    max-height: 4.5rem;
+    opacity: 1;
+    visibility: visible;
+    margin-top: 0.15rem;
+  }
+
+  .bio-row[data-ghost="accepted"] .ghost-row {
+    color: var(--muted);
+    cursor: default;
+  }
+
+  .ghost-caret-mark {
+    color: var(--note);
+    opacity: 0.7;
+    font-size: 0.95em;
+  }
+
+  .ghost-completion {
+    position: relative;
+    display: inline-block;
+    padding-right: 0.15rem;
+  }
+
+  .ghost-completion :global(.ghost-slash) {
+    position: absolute;
+    inset: -2px -4px;
+    width: calc(100% + 8px);
+    height: calc(100% + 4px);
+    color: var(--note);
+    pointer-events: none;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.34s var(--ease);
+  }
+
+  .bio-row[data-slashed="true"] .ghost-completion :global(.ghost-slash) {
+    clip-path: inset(0 0 0 0);
+  }
+
+  .ghost-hint {
+    font-size: 0.78rem;
+    line-height: 1.2;
+    color: var(--faint);
+    opacity: 0.75;
+    padding: 0.05rem 0.32rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    margin-left: 0.2rem;
+    transition: opacity 0.16s var(--ease);
+  }
+
+  .bio-row[data-ghost="accepted"] .ghost-hint {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .inline-link {
+    text-decoration: underline;
+    text-decoration-thickness: 1.4px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: var(--faint);
+    transition: text-decoration-color 0.2s var(--ease);
+  }
+
+  .inline-link:hover {
+    text-decoration-color: var(--fg);
+  }
+
+  .actions-block {
+    margin-top: 2rem;
+  }
+
+  .actions {
+    position: relative;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.15rem;
+  }
+
+  .snap-guide {
+    position: absolute;
+    left: -1rem;
+    right: -1rem;
+    bottom: calc(0px - var(--guide-y, 0px));
+    height: 1px;
+    background: var(--note);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+  }
+
+  .snap-guide.is-visible {
+    opacity: 0.75;
+  }
+
+  .action-item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .sketch-box {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.3rem;
+    padding: 0.55rem 1.45rem;
+    font-size: 1.44rem;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    transform: translateY(var(--y, 0px));
+    transition: background-color 0.22s var(--ease);
+  }
+
+  .sketch-box.is-settling {
+    transition:
+      transform 0.26s var(--ease),
+      background-color 0.22s var(--ease);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sketch-box-link:hover {
+      background: var(--hover-wash);
+      transform: translateY(calc(var(--y, 0px) - 1px)) rotate(-0.6deg);
+    }
+  }
+
+  .sketch-box-link:active {
+    transform: translateY(var(--y, 0px)) scale(0.985);
+  }
+
+  .sketch-box :global(.box-frame) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .sketch-box-crossed {
+    color: var(--muted);
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sketch-box-crossed:hover {
+      background: var(--hover-wash);
+      transform: translateY(calc(var(--y, 0px) - 0.5px)) rotate(0.45deg);
+    }
+  }
+
+  .sketch-box-crossed:active:not(.is-dragging) {
+    transform: translateY(var(--y, 0px)) scale(0.975);
+  }
+
+  .sketch-box-crossed.is-dragging {
+    cursor: grabbing;
+  }
+
+  .sketch-box-crossed.is-hinting {
+    animation: projects-nudge 0.44s var(--ease);
+  }
+
+  @keyframes projects-nudge {
+    0%,
+    100% {
+      transform: translateY(var(--y, 0px)) rotate(0deg);
+    }
+    28% {
+      transform: translateY(var(--y, 0px)) rotate(-2.2deg);
+    }
+    58% {
+      transform: translateY(var(--y, 0px)) rotate(1.8deg);
+    }
+    82% {
+      transform: translateY(var(--y, 0px)) rotate(-0.8deg);
+    }
+  }
+
+  .crossed-label {
+    opacity: 0.85;
+  }
+
+  .sketch-box-crossed :global(.box-strike) {
+    position: absolute;
+    inset: -3px -6px;
+    width: calc(100% + 12px);
+    height: calc(100% + 6px);
+    color: var(--note);
+    pointer-events: none;
+    transform: rotate(var(--strike-rot, 0deg)) translateX(var(--strike-x, 0px));
+    transition: transform 0.35s var(--ease);
+  }
+
+  .project-quip {
+    min-height: 1.5rem;
+    margin-top: 0.55rem;
+    font-size: 1rem;
+    color: var(--muted);
+    opacity: 0;
+    transform: translateY(-2px);
+    transition:
+      opacity 0.2s var(--ease),
+      transform 0.2s var(--ease);
+  }
+
+  .project-quip.is-visible {
     opacity: 1;
     transform: none;
   }
 
-  .description {
-    max-width: 52ch;
-    margin-top: 0.5rem;
-  }
-
-  .links {
-    display: flex;
-    justify-content: flex-end;
-    gap: 1.25rem;
-  }
-
-  /* Experience */
-
-  .entry {
+  .writing-stage {
+    position: relative;
     display: grid;
-    grid-template-columns: 9rem minmax(0, 1fr);
-    gap: 1.5rem;
-    align-items: baseline;
-    padding: 1.5rem 0;
-    border-bottom: 1px solid var(--line);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 2rem;
+    margin-top: 1.75rem;
   }
 
-  .entry:first-child {
-    padding-top: 0;
+  .writing-col {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
   }
 
-  .entry:last-child {
-    padding-bottom: 0;
-    border-bottom: 0;
+  .heading-wrap {
+    position: relative;
+    display: inline-block;
+    padding-bottom: 0.35rem;
   }
 
-  .role {
-    font-size: 1.25rem;
-    font-weight: 500;
-    letter-spacing: -0.02em;
-    line-height: 1.3;
+  .writing-heading {
+    font-size: 1.85rem;
+    font-weight: 400;
+    line-height: 1.15;
   }
 
-  .entry p {
-    max-width: 60ch;
-    margin-top: 0.35rem;
+  .heading-wrap :global(.heading-line) {
+    position: absolute;
+    left: -2px;
+    right: -6px;
+    bottom: 0;
+    width: calc(100% + 8px);
+    height: 10px;
+    color: var(--fg);
+    pointer-events: none;
   }
 
-  .org {
+  .writing-list-wrap {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    margin-top: 1.35rem;
+  }
+
+  .writing-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+
+  .writing-link {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    padding: 0.15rem 0 0.45rem;
+    font-size: 1.28rem;
+    line-height: 1.4;
+    transition: opacity 0.2s var(--ease);
+  }
+
+  .writing-link:hover {
+    opacity: 0.7;
+  }
+
+  .writing-link.is-empty {
+    color: var(--muted);
+  }
+
+  .draft-tag {
+    color: var(--note);
+    font-size: 0.86em;
+  }
+
+  .writing-link :global(.item-line) {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 9px;
+    color: var(--fg);
+    opacity: 0.72;
+    pointer-events: none;
+  }
+
+  .writing-link.is-empty :global(.item-line) {
+    color: var(--faint);
+  }
+
+  .avatar-col {
+    position: relative;
+    padding-top: 0.35rem;
+  }
+
+  .avatar-stage {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+  }
+
+  .avatar-stage :global(.avatar-ticks) {
+    position: absolute;
+    inset: -8px;
+    width: 60px;
+    height: 60px;
+    color: var(--faint);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  .avatar-face-layer {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--fg);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 0.2s var(--ease),
+      transform 0.14s var(--ease);
+  }
+
+  .avatar-face-layer.is-revealed {
+    opacity: 1;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .avatar-face-layer.is-blinking {
+    opacity: 1;
+  }
+
+  .avatar-face-layer :global(.face-svg) {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* Generous circular touch target (72px diameter) on touchscreens without affecting layout or wall physics */
+  @media (pointer: coarse) {
+    .no-photo::after,
+    .avatar-face-layer::after {
+      content: "";
+      position: absolute;
+      inset: -14px;
+      border-radius: 999px;
+    }
+  }
+
+  .face-eye {
+    transition:
+      transform 0.09s linear,
+      opacity 0.14s ease;
+  }
+
+  .face-brows {
+    opacity: 0;
+    transition: opacity 0.18s var(--ease);
+  }
+
+  .face-lid {
+    opacity: 0;
+    transition: opacity 0.14s var(--ease);
+  }
+
+  .face-sweat {
+    opacity: 0;
+    transform: translateY(-2px);
+    transition:
+      opacity 0.2s var(--ease),
+      transform 0.24s var(--ease);
+  }
+
+  .avatar-face-layer[data-mood="annoyed"] .face-brows {
+    opacity: 0.9;
+  }
+
+  .avatar-face-layer[data-mood="anticipate"] .face-eye,
+  .avatar-face-layer[data-mood="relieved"] .face-eye {
+    opacity: 0;
+  }
+
+  .avatar-face-layer[data-mood="anticipate"] .face-lid,
+  .avatar-face-layer[data-mood="relieved"] .face-lid {
+    opacity: 1;
+  }
+
+  .avatar-face-layer[data-mood="teased"] .face-eye-l {
+    opacity: 0;
+  }
+
+  .avatar-face-layer[data-mood="teased"] .face-lid-l {
+    opacity: 1;
+  }
+
+  .avatar-face-layer[data-mood="teased"] .face-brows {
+    opacity: 0.85;
+  }
+
+  .avatar-face-layer[data-mood="teased"] .face-sweat {
+    opacity: 0.72;
+    transform: translateY(0);
+  }
+
+  .no-photo {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    color: var(--fg);
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .no-photo.is-displaced {
+    z-index: 12;
+  }
+
+  .no-photo.is-dragging {
+    z-index: 30;
+    cursor: grabbing;
+  }
+
+  .no-photo.is-indignant :global(.circle-svg) {
+    animation: circle-indignant 0.36s var(--ease);
+  }
+
+  @keyframes circle-indignant {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    25% {
+      transform: rotate(-14deg) scale(1.06);
+    }
+    60% {
+      transform: rotate(11deg) scale(0.96);
+    }
+  }
+
+  .no-photo :global(.circle-svg) {
+    width: 34px;
+    height: 34px;
+  }
+
+  .footer {
+    margin-top: 3.5rem;
+  }
+
+  .icons {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: -0.45rem;
+  }
+
+  .icon-link {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    color: var(--fg);
+    transition:
+      transform 0.2s var(--ease),
+      background-color 0.2s var(--ease);
+  }
+
+  .icon-link:hover {
+    background: var(--hover-wash);
+    transform: translateY(-2px);
+  }
+
+  .icon-link :global(.icon-svg) {
+    width: 30px;
+    height: 30px;
+  }
+
+  .icon-link :global(.icon-mail) {
+    width: 32px;
+    height: 30px;
+  }
+
+  .colophon {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 1.15rem;
+    font-size: 1.08rem;
+    color: var(--muted);
+  }
+
+  .subtle-action {
+    padding: 0.2rem 0;
+    transition: color 0.2s var(--ease);
+  }
+
+  .subtle-action:hover {
     color: var(--fg);
   }
 
-  /* Stack */
-
-  .lede {
-    font-size: clamp(1.35rem, 2.4vw, 2rem);
-    font-weight: 450;
-    letter-spacing: -0.03em;
-    line-height: 1.2;
-    max-width: 30ch;
-    text-wrap: pretty;
-  }
-
-  .groups {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2.5rem 1.5rem;
-    max-width: 48rem;
-    margin-top: clamp(3rem, 8vh, 5rem);
-  }
-
-  .groups h3 {
-    font-weight: 400;
-    margin-bottom: 0.9rem;
-  }
-
-  .groups li {
-    line-height: 1.8;
-  }
-
-  /* Writing */
-
-  .post {
-    display: grid;
-    grid-template-columns: 9rem minmax(0, 1fr);
-    gap: 1.5rem;
-    align-items: baseline;
-    padding: 1.1rem 0;
-    border-bottom: 1px solid var(--line);
-    transition: opacity 0.3s var(--ease);
-  }
-
-  .posts li:first-child .post {
-    padding-top: 0;
-  }
-
-  .post:hover {
-    opacity: 0.6;
-  }
-
-  .post-title {
-    font-size: 1.25rem;
-    font-weight: 500;
-    letter-spacing: -0.02em;
-  }
-
-  .all {
-    display: inline-block;
-    margin-top: 2rem;
-  }
-
-  /* Contact */
-
-  .contact {
+  .note {
+    color: var(--note);
+    font-size: 0.98rem;
+    line-height: 1.32;
     display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
+    align-items: center;
+    gap: 0.45rem;
+    transition:
+      opacity 0.25s var(--ease),
+      transform 0.25s var(--ease);
   }
 
-  .email {
-    font-size: clamp(2rem, 6.4vw, 6rem);
-    font-weight: 500;
-    letter-spacing: -0.05em;
-    line-height: 1;
-    word-break: break-all;
-    width: fit-content;
-    transition: opacity 0.3s var(--ease);
-  }
-
-  .email:hover {
-    opacity: 0.6;
-  }
-
-  .socials {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.5rem;
-    margin-top: 1rem;
-  }
-
-  .copy {
-    font: inherit;
-    text-transform: inherit;
-    letter-spacing: inherit;
+  .note-trigger {
     color: inherit;
-    border: 0;
+    text-align: inherit;
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 0.2em;
+    text-decoration-color: color-mix(in srgb, var(--note) 55%, transparent);
+  }
+
+  .note-trigger:hover {
+    text-decoration-color: var(--note);
+  }
+
+  .note-trigger.is-panicking {
+    animation: geist-panic 0.28s linear infinite;
+  }
+
+  .geist-slot {
+    position: relative;
+    display: inline;
+    vertical-align: baseline;
+  }
+
+  .geist-slot.is-torn {
+    display: inline-block;
+    padding: 0 0.22rem;
+    margin: 0 0.08rem;
+    border: 1.25px dashed color-mix(in srgb, var(--muted) 70%, transparent);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--fg) 4.5%, transparent);
+    clip-path: polygon(
+      2% 8%,
+      16% 0%,
+      34% 7%,
+      53% 1%,
+      74% 8%,
+      96% 2%,
+      100% 35%,
+      95% 68%,
+      100% 94%,
+      82% 100%,
+      61% 92%,
+      40% 99%,
+      18% 93%,
+      0% 98%,
+      4% 58%
+    );
+    transition: transform 0.16s var(--ease);
+  }
+
+  .geist-slot.is-poked {
+    animation: hole-poke 0.28s var(--ease);
+  }
+
+  @keyframes hole-poke {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    40% {
+      transform: translateY(-2.5px) rotate(-1.5deg);
+    }
+  }
+
+  /* Keeps Geist font even after --sans is purged on html */
+  .geist-scrap {
+    position: fixed;
+    z-index: 25;
+    padding: 0.14rem 0.42rem;
+    font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.92rem;
+    font-weight: 500;
+    line-height: 1.25;
+    color: var(--note);
+    background: var(--bg);
+    border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+    clip-path: polygon(
+      0% 10%,
+      18% 2%,
+      39% 9%,
+      62% 0%,
+      84% 7%,
+      100% 3%,
+      97% 44%,
+      100% 88%,
+      80% 100%,
+      57% 92%,
+      33% 99%,
+      12% 91%,
+      0% 96%,
+      3% 52%
+    );
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.16));
+    transform-origin: 85% 15%;
     cursor: pointer;
-    background-color: transparent;
   }
 
-  /* Small screens */
+  .geist-scrap.is-hanging {
+    transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
 
-  @media (max-width: 860px) {
-    .project {
-      grid-template-columns: 2rem minmax(0, 1fr);
-      gap: 1rem;
+  .geist-scrap.is-falling {
+    transform-origin: 50% 50%;
+    transition: transform 0.86s cubic-bezier(0.35, 0.02, 0.65, 1);
+  }
+
+  .geist-scrap.is-landed {
+    transform-origin: 50% 50%;
+    opacity: 0.82;
+    transition: transform 0.38s var(--ease);
+  }
+
+  .geist-scrap.is-landed:hover {
+    opacity: 1;
+  }
+
+  @keyframes geist-panic {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    25% {
+      transform: translateX(-1.8px) rotate(-0.7deg);
+    }
+    75% {
+      transform: translateX(1.8px) rotate(0.7deg);
+    }
+  }
+
+  .note :global(.arrow) {
+    flex-shrink: 0;
+    color: var(--note);
+    pointer-events: none;
+  }
+
+  .canvas[data-notes="off"] .note {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  @media (min-width: 1024px) {
+    .note {
+      position: absolute;
+      width: max-content;
     }
 
-    .platform {
+    .note-font {
+      right: calc(100% + 1rem);
+      top: 1.85rem;
+      align-items: flex-end;
+    }
+
+    .note-font .note-trigger {
+      max-width: clamp(9.5rem, 16vw, 15rem);
+      text-align: right;
+    }
+
+    .note-font :global(.arrow-font) {
+      width: 60px;
+      height: 28px;
+      transform: translateY(-6px);
+    }
+
+    .note-projects {
+      left: calc(100% + 0.85rem);
+      top: 0.55rem;
+    }
+
+    .note-projects span {
+      max-width: 12.5rem;
+    }
+
+    .note-projects :global(.arrow-projects) {
+      width: 50px;
+      height: 18px;
+    }
+
+    .note-photo {
+      left: calc(100% + 0.45rem);
+      top: 1.55rem;
+      align-items: flex-start;
+    }
+
+    .note-photo span {
+      white-space: nowrap;
+      margin-top: 0.95rem;
+    }
+
+    .note-photo :global(.arrow-photo) {
+      width: 50px;
+      height: 28px;
+    }
+
+    .note-writing {
+      left: calc(100% + 0.65rem);
+      top: 1.35rem;
+      align-items: flex-start;
+    }
+
+    .note-writing span {
+      max-width: 11.5rem;
+      margin-top: 0.85rem;
+    }
+
+    .note-writing :global(.arrow-writing) {
+      width: 52px;
+      height: 30px;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .canvas {
+      min-height: 100dvh;
+      overscroll-behavior: none;
+      justify-content: center;
+      padding: 3rem clamp(1.1rem, 5vw, 2rem) 2.8rem;
+    }
+
+    /* Lock single-finger panning when sheet fits, while keeping pinch-zoom available */
+    .canvas[data-overflow="false"] {
+      touch-action: pinch-zoom;
+    }
+
+    .note-font {
+      transition: opacity 0.26s var(--ease) 0.18s;
+    }
+
+    .hero:has(.geist-accuse.is-visible) .note-font,
+    .hero:has(.name-wrap.is-fixed) .note-font {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.14s var(--ease) 0s;
+    }
+
+    .canvas[data-notes="on"] .geist-accuse {
+      top: -0.2rem;
+      bottom: auto;
+    }
+
+    .actions {
+      align-items: flex-start;
+    }
+
+    .snap-guide {
+      top: calc(2.85rem + var(--guide-y, 0px));
+      bottom: auto;
+    }
+
+    /* Odometer bottom-left, toolbar top-right so they never collide on narrow screens */
+    .ink-corner {
+      top: auto;
+      bottom: 0.85rem;
+      left: 1rem;
+      right: 1rem;
+      font-size: 0.86rem;
+      max-width: calc(100vw - 2rem);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toolbar {
+      top: 0.72rem;
+      right: 0.85rem;
+      gap: 0.1rem;
+    }
+
+    .toolbar-btn {
+      font-size: 0.84rem;
+      padding: 0.28rem 0.42rem;
+    }
+
+    .greeting {
+      font-size: clamp(2.45rem, 9.6vw, 3.35rem);
+    }
+
+    .bio-row {
+      margin-top: 0.95rem;
+    }
+
+    .bio {
+      font-size: clamp(1.1rem, 3.8vw, 1.28rem);
+      line-height: 1.42;
+    }
+
+    .actions-block {
+      margin-top: 1.3rem;
+    }
+
+    .sketch-box {
+      min-height: 2.85rem;
+      padding: 0.45rem 1.2rem;
+      font-size: 1.28rem;
+    }
+
+    .project-quip {
+      min-height: 1.3rem;
+      margin-top: 0.4rem;
+      font-size: 0.94rem;
+    }
+
+    .writing-stage {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 1.15rem;
+      margin-top: 1.15rem;
+    }
+
+    .writing-heading {
+      font-size: 1.55rem;
+    }
+
+    .writing-list-wrap {
+      margin-top: 0.9rem;
+    }
+
+    .writing-link {
+      font-size: 1.14rem;
+    }
+
+    .footer {
+      margin-top: 1.65rem;
+    }
+
+    .icons {
+      gap: 1.1rem;
+    }
+
+    .colophon {
+      margin-top: 0.85rem;
+      font-size: 0.98rem;
+    }
+
+    .canvas[data-notes="off"] .note {
       display: none;
     }
 
-    .links {
-      grid-column: 2;
-      justify-content: flex-start;
-      line-height: inherit;
+    .note {
+      margin-top: 0.25rem;
+      font-size: 0.84rem;
+      opacity: 0.92;
     }
 
-    .entry,
-    .post {
-      grid-template-columns: 1fr;
-      gap: 0.5rem;
-    }
-
-    .groups {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .email .arrow {
+    .note :global(.arrow) {
       display: none;
+    }
+
+    .note-font {
+      margin-top: 0;
+      margin-bottom: 0.3rem;
+    }
+
+    .action-item {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .avatar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .note-photo {
+      text-align: right;
+      max-width: 7.5rem;
     }
   }
 
-  /* Without hover, the arrow is the only hint that a title is a link */
-  @media (hover: none) {
-    .name .arrow {
-      opacity: 1;
-      transform: none;
+  @media (max-width: 1023px) and (max-height: 700px) {
+    .canvas {
+      padding: 2.75rem 1.15rem 1.1rem;
+    }
+
+    .greeting {
+      font-size: 2.3rem;
+    }
+
+    .bio-row {
+      margin-top: 0.7rem;
+    }
+
+    .actions-block {
+      margin-top: 1rem;
+    }
+
+    .writing-stage {
+      margin-top: 0.9rem;
+    }
+
+    .footer {
+      margin-top: 1.25rem;
+    }
+
+    .colophon {
+      margin-top: 0.65rem;
     }
   }
 </style>
