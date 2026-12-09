@@ -71,5 +71,22 @@ const image = new URL(`/og/${og}.png`, site.url).href;
     <main id="main">
       <slot />
     </main>
+
+    <script is:inline>
+      document.addEventListener("click", function (e) {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        var a = e.target && e.target.closest ? e.target.closest("a[data-back]") : null;
+        if (!a || !document.referrer || history.length <= 1) return;
+        try {
+          var ref = new URL(document.referrer);
+          var dest = new URL(a.href, location.href);
+          var norm = function (p) { return p.replace(/\/+$/, "") || "/"; };
+          if (ref.origin === location.origin && norm(ref.pathname) === norm(dest.pathname)) {
+            e.preventDefault();
+            history.back();
+          }
+        } catch {}
+      });
+    </script>
   </body>
 </html>
