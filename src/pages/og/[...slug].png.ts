@@ -1,28 +1,37 @@
 import type { APIRoute, GetStaticPaths } from "astro";
 import { site } from "../../data/site";
-import { getPosts, getProjects, formatDate } from "../../lib/content";
+import { getPosts, formatDate } from "../../lib/content";
 import { renderCard } from "../../lib/og";
 
 export const getStaticPaths = (async () => {
-  const projects = await getProjects();
   const posts = await getPosts();
 
   return [
     {
       params: { slug: "index" },
-      props: { eyebrow: "Web & Mobile Developer", title: site.name, subtitle: "Fast, private and quietly delightful software." },
+      props: {
+        eyebrow: "not Inter or Geist",
+        title: `Hi I'm ${site.firstName}`,
+        subtitle: `I can code. currently @${site.currentOrg.name}.`,
+      },
     },
     {
       params: { slug: "writing" },
-      props: { eyebrow: "Writing", title: "Notes on building software." },
+      props: {
+        eyebrow: '"blog"',
+        title: "Writing",
+        subtitle: "Occasional notes, mostly drafts.",
+        footer: "hrvs.dev/writing",
+      },
     },
-    ...projects.map((p) => ({
-      params: { slug: `work/${p.id}` },
-      props: { eyebrow: `Work / ${p.data.year}`, title: p.data.name, subtitle: p.data.summary, footer: `hrvs.dev/work/${p.id}` },
-    })),
     ...posts.map((p) => ({
       params: { slug: `writing/${p.id}` },
-      props: { eyebrow: formatDate(p.data.date), title: p.data.title, footer: `hrvs.dev/writing/${p.id}` },
+      props: {
+        eyebrow: formatDate(p.data.date),
+        title: p.data.title,
+        subtitle: p.data.description,
+        footer: `hrvs.dev/writing/${p.id}`,
+      },
     })),
   ];
 }) satisfies GetStaticPaths;

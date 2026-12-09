@@ -1,95 +1,165 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { getPosts, formatDate } from "../../lib/content";
-import { optical } from "../../lib/optical";
+import SketchMark from "../../components/SketchMark.astro";
+import { getPosts, getDraftCount, formatDate } from "../../lib/content";
 
 const posts = await getPosts();
-const heading = "Notes on building software.";
+const draftCount = await getDraftCount();
 ---
 
-<Base title="Writing" description="Notes on building fast, private software for web and mobile." og="writing">
-  <header class="intro">
-    <p class="mono muted">Writing</p>
-    <h1 class="title optical" style={optical(heading)}>{heading}</h1>
-  </header>
+<Base title="Writing" description="Notes on building software." og="writing">
+  <div class="page">
+    <nav class="top-nav">
+      <a href="/" class="back-link">← home</a>
+    </nav>
 
-  {
-    posts.length === 0 ? (
-      <p class="muted empty">Nothing published yet.</p>
-    ) : (
-      <ul class="posts">
-        {posts.map(({ id, data }) => (
-          <li>
-            <a href={`/writing/${id}`} class="post">
-              <span class="mono muted">{formatDate(data.date)}</span>
-              <span>
+    <header class="header">
+      <div class="heading-wrap">
+        <h1>Writing</h1>
+        <SketchMark name="underline-a" class="heading-line" />
+      </div>
+      <p class="subtitle">occasional notes, mostly drafts.</p>
+    </header>
+
+    {
+      posts.length === 0 ? (
+        <p class="empty">
+          Nothing published yet
+          {draftCount > 0 ? ` — ${draftCount} ${draftCount === 1 ? "draft" : "drafts"} still sitting in git.` : "."}
+        </p>
+      ) : (
+        <ul class="posts">
+          {posts.map(({ id, data }, idx) => (
+            <li>
+              <a href={`/writing/${id}`} class="post">
                 <span class="post-title">
                   {data.title}
-                  {data.draft && <span class="mono muted"> Draft</span>}
+                  {data.draft && <span class="draft-tag"> (draft)</span>}
                 </span>
-                <span class="post-description muted">{data.description}</span>
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    )
-  }
+                <span class="post-meta">{formatDate(data.date)}</span>
+                <p class="post-description">{data.description}</p>
+                <SketchMark name={idx % 2 === 0 ? "underline-b" : "underline-c"} class="post-line" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
 </Base>
 
 <style>
-  .intro {
-    padding: 9rem 0 clamp(3rem, 8vh, 5rem);
+  .page {
+    max-width: 38rem;
+    margin: 0 auto;
+    padding: clamp(2.5rem, 8vh, 5.5rem) clamp(1.25rem, 5vw, 2rem) 5rem;
   }
 
-  .title {
-    font-size: clamp(2.5rem, 6vw, 5rem);
-    font-weight: 500;
-    letter-spacing: -0.05em;
-    line-height: 1;
-    margin-top: 1rem;
+  .top-nav {
+    margin-bottom: 2.5rem;
+  }
+
+  .back-link {
+    display: inline-block;
+    padding: 0.25rem 0;
+    color: var(--muted);
+    font-size: 1.08rem;
+    transition: color 0.2s var(--ease);
+  }
+
+  .back-link:hover {
+    color: var(--fg);
+  }
+
+  .header {
+    margin-bottom: 2.75rem;
+  }
+
+  .heading-wrap {
+    position: relative;
+    display: inline-block;
+    padding-bottom: 0.45rem;
+  }
+
+  h1 {
+    font-size: clamp(2.1rem, 6vw, 3rem);
+    font-weight: 400;
+    line-height: 1.1;
+  }
+
+  .heading-wrap :global(.heading-line) {
+    position: absolute;
+    left: -2px;
+    right: -6px;
+    bottom: 0;
+    width: calc(100% + 8px);
+    height: 10px;
+    pointer-events: none;
+  }
+
+  .subtitle {
+    margin-top: 0.85rem;
+    color: var(--muted);
+    font-size: 1.18rem;
+  }
+
+  .empty {
+    color: var(--muted);
+    font-size: 1.2rem;
   }
 
   .posts {
-    border-top: 1px solid var(--line);
-    margin-bottom: clamp(4rem, 12vh, 8rem);
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
   }
 
   .post {
-    display: grid;
-    grid-template-columns: 10rem minmax(0, 1fr);
-    gap: 1.5rem;
-    align-items: baseline;
-    padding: 1.5rem 0;
-    border-bottom: 1px solid var(--line);
-    transition: opacity 0.3s var(--ease);
+    position: relative;
+    display: block;
+    padding-bottom: 1.35rem;
+    transition: opacity 0.2s var(--ease);
   }
 
   .post:hover {
-    opacity: 0.6;
+    opacity: 0.72;
   }
 
   .post-title {
     display: block;
-    font-size: 1.35rem;
+    font-size: 1.45rem;
     font-weight: 500;
-    letter-spacing: -0.02em;
+    line-height: 1.35;
+  }
+
+  .draft-tag {
+    color: var(--note);
+    font-size: 0.82em;
+    font-weight: 400;
+  }
+
+  .post-meta {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.98rem;
+    color: var(--muted);
   }
 
   .post-description {
-    display: block;
-    margin-top: 0.35rem;
-    max-width: 60ch;
+    margin-top: 0.55rem;
+    color: var(--muted);
+    font-size: 1.12rem;
+    line-height: 1.55;
   }
 
-  .empty {
-    padding-bottom: 8rem;
-  }
-
-  @media (max-width: 860px) {
-    .post {
-      grid-template-columns: 1fr;
-      gap: 0.5rem;
-    }
+  .post :global(.post-line) {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 9px;
+    color: var(--line);
+    pointer-events: none;
   }
 </style>

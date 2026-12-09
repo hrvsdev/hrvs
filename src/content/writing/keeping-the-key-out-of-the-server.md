@@ -5,7 +5,7 @@ date: 2026-09-24
 draft: true
 ---
 
-When I built [Secretly](/work/secretly), I needed a way to hand someone an encryption key along with a link, without the server ever getting a copy.
+When I built Secretly, I needed a way to hand someone an encryption key along with a link, without the server ever getting a copy.
 
 The answer is the URL fragment: everything after `#`.
 

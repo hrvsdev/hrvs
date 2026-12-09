@@ -1,24 +1,22 @@
 ---
 import "../styles/global.css";
 import { site } from "../data/site";
-import { getPosts } from "../lib/content";
 
 interface Props {
   title?: string;
   description?: string;
-  /** Path of the generated Open Graph image, without extension, e.g. "work/cardnest" */
+  /** Path of the generated Open Graph image, without extension, e.g. "writing" */
   og?: string;
   type?: "website" | "article";
+  noindex?: boolean;
   jsonLd?: Record<string, unknown>;
 }
 
-const { title, description = site.description, og = "index", type = "website", jsonLd } = Astro.props;
+const { title, description = site.description, og = "index", type = "website", noindex = false, jsonLd } = Astro.props;
 
 const pageTitle = title ? `${title} — ${site.name}` : site.title;
 const canonical = new URL(Astro.url.pathname, site.url).href;
 const image = new URL(`/og/${og}.png`, site.url).href;
-const hasWriting = (await getPosts()).length > 0;
-const year = new Date().getFullYear();
 ---
 
 <!doctype html>
@@ -26,13 +24,24 @@ const year = new Date().getFullYear();
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
 
-    <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#141413" id="theme-color-meta" />
+    <script is:inline>
+      try {
+        if (localStorage.getItem("hrvs:theme") === "light") {
+          document.documentElement.dataset.theme = "light";
+          var m = document.getElementById("theme-color-meta");
+          if (m) m.setAttribute("content", "#fdfcf9");
+        }
+      } catch {}
+    </script>
+    <link rel="preload" href="/fonts/hand-of-harsh-400.woff2?v=7" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/icons/180.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="sitemap" href="/sitemap-index.xml" />
@@ -45,31 +54,22 @@ const year = new Date().getFullYear();
     <meta property="og:image" content={image} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={pageTitle} />
+
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content={site.twitterHandle} />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
 
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>
 
   <body>
-    <a href="#main" class="skip mono">Skip to content</a>
-
-    <header class="bar mono">
-      <a href="/" class="link">{site.name}</a>
-      <nav>
-        <a href="/#work" class="link">Work</a>
-        <a href="/#experience" class="link optional">Experience</a>
-        {hasWriting && <a href="/writing" class="link">Writing</a>}
-        <a href="/#contact" class="link">Contact</a>
-      </nav>
-    </header>
+    <a href="#main" class="skip">Skip to content</a>
 
     <main id="main">
       <slot />
     </main>
-
-    <footer class="bar mono muted">
-      <span>© {year} {site.name}</span>
-      <a href="#" class="link">Back to top ↑</a>
-    </footer>
   </body>
 </html>
