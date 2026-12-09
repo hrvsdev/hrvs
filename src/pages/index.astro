@@ -1461,6 +1461,78 @@ const jsonLd = {
       committed: boolean;
     };
 
+    const ART_STORAGE_KEY = "hrvs:art";
+    const TONE_TO_CODE: Record<InkTone, string> = { note: "n", fg: "f", blue: "b" };
+    const CODE_TO_TONE: Record<string, InkTone> = { n: "note", f: "fg", b: "blue" };
+
+    const persistArt = () => {
+      try {
+        if (strokes.length === 0 && !secretBlueUnlocked) {
+          window.sessionStorage.removeItem(ART_STORAGE_KEY);
+          return;
+        }
+        const compact = strokes.map((s) => {
+          const coords: number[] = [];
+          for (const pt of s.pts) {
+            coords.push(Math.round(pt.x * 10) / 10, Math.round(pt.y * 10) / 10);
+          }
+          return [TONE_TO_CODE[s.tone], coords];
+        });
+        window.sessionStorage.setItem(
+          ART_STORAGE_KEY,
+          JSON.stringify({
+            s: compact,
+            p: Math.round(totalPx),
+            t: TONE_TO_CODE[currentTone],
+            b: secretBlueUnlocked ? 1 : 0,
+          }),
+        );
+      } catch {}
+    };
+
+    const restoreArt = () => {
+      try {
+        const raw = window.sessionStorage.getItem(ART_STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (!data || typeof data !== "object") return;
+        if (data.b === 1) secretBlueUnlocked = true;
+        if (typeof data.t === "string" && CODE_TO_TONE[data.t]) {
+          const restoredTone = CODE_TO_TONE[data.t];
+          currentTone = restoredTone === "blue" && !secretBlueUnlocked ? "note" : restoredTone;
+        }
+        if (Array.isArray(data.s)) {
+          for (const entry of data.s) {
+            if (!Array.isArray(entry) || entry.length !== 2) continue;
+            const tone = CODE_TO_TONE[entry[0]];
+            const coords = entry[1];
+            if (!tone || !Array.isArray(coords) || coords.length < 4) continue;
+            const pts: { x: number; y: number }[] = [];
+            for (let i = 0; i + 1 < coords.length; i += 2) {
+              const x = coords[i];
+              const y = coords[i + 1];
+              if (typeof x === "number" && typeof y === "number") pts.push({ x, y });
+            }
+            if (pts.length >= 2) strokes.push({ tone, pts });
+          }
+        }
+        if (typeof data.p === "number" && Number.isFinite(data.p) && data.p > 0) {
+          totalPx = data.p;
+        }
+        if (strokes.length > 0) {
+          lastTierIndex = describeInkDistance(totalPx * pxToCm).tierIndex;
+          if (clearInkBtn) clearInkBtn.hidden = false;
+          if (inkToggleBtn) inkToggleBtn.hidden = false;
+        } else if (secretBlueUnlocked && inkToggleBtn) {
+          inkToggleBtn.hidden = false;
+        }
+        syncInkLabel();
+        rebuildCommittedBuffer();
+        drawFrame();
+        updateMeter();
+      } catch {}
+    };
+
     const strokes: Stroke[] = [];
     const activeStrokes = new Map<number, ActiveStroke>();
     let currentTone: InkTone = "note";
@@ -1746,6 +1818,7 @@ const jsonLd = {
         totalPx += stroke.px;
         if (clearInkBtn) clearInkBtn.hidden = false;
         if (inkToggleBtn) inkToggleBtn.hidden = false;
+        persistArt();
       }
       scheduleDraw();
       updateMeter();
@@ -1766,6 +1839,7 @@ const jsonLd = {
       currentTone = "blue";
       syncInkLabel();
       if (inkToggleBtn) inkToggleBtn.hidden = false;
+      persistArt();
     };
 
     inkToggleBtn?.addEventListener("click", () => {
@@ -1773,6 +1847,7 @@ const jsonLd = {
       const nextIdx = (order.indexOf(currentTone) + 1) % order.length;
       currentTone = order[nextIdx];
       syncInkLabel();
+      persistArt();
     });
 
     clearInkBtn?.addEventListener("click", () => {
@@ -1799,6 +1874,7 @@ const jsonLd = {
           committedCtx.setTransform(canvasScaleX, 0, 0, canvasScaleY, 0, 0);
           committedCtx.clearRect(0, 0, canvasW, canvasH);
         }
+        persistArt();
         drawFrame();
 
         if (inkCorner && inkMeter) {
@@ -1858,6 +1934,7 @@ const jsonLd = {
       drawFrame();
     });
     syncCanvasMetrics(true);
+    restoreArt();
   }
 
   console.log(
