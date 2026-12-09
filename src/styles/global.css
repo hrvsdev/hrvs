@@ -69,6 +69,7 @@ html {
   font-family: var(--font-active);
   font-size: 16px;
   line-height: 1.55;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   text-rendering: optimizeLegibility;
@@ -80,6 +81,10 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-active);
+  overflow-x: clip;
+}
+
+main {
   overflow-x: clip;
 }
 

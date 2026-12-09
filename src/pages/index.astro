@@ -182,10 +182,12 @@ const jsonLd = {
                       <span class="writing-text">
                         nothing published yet
                         {draftCount > 0 && (
-                          <span class="draft-tag">
+                          <>
                             {" "}
-                            ({draftCount} {draftCount === 1 ? "draft" : "drafts"} sitting in git)
-                          </span>
+                            <span class="draft-tag">
+                              ({draftCount} {draftCount === 1 ? "draft" : "drafts"} sitting in git)
+                            </span>
+                          </>
                         )}
                       </span>
                       <SketchMark name="underline-b" class="item-line" />
@@ -942,12 +944,27 @@ const jsonLd = {
       homeH = stageRect.height || 44;
     };
 
-    const clampCircleToViewport = () => {
+    const getCircleBounds = (allowHomeEscape = false) => {
+      // Negative inset compensates for ~9.5px transparent button + SVG padding so the drawn ring kisses the screen edge
       const pad = -9;
+      const vw = document.documentElement.clientWidth || window.innerWidth;
+      const vh = document.documentElement.clientHeight || window.innerHeight;
       const minX = pad - homeLeft;
-      const maxX = window.innerWidth - pad - homeW - homeLeft;
+      const maxX = vw - pad - homeW - homeLeft;
       const minY = pad - homeTop;
-      const maxY = window.innerHeight - pad - homeH - homeTop;
+      const maxY = vh - pad - homeH - homeTop;
+      if (!allowHomeEscape) return { minX, maxX, minY, maxY };
+      // If the face is scrolled/zoomed offscreen, don't trap the circle behind a wall between it and home (0, 0)
+      return {
+        minX: Math.min(minX, 0),
+        maxX: Math.max(maxX, 0),
+        minY: Math.min(minY, 0),
+        maxY: Math.max(maxY, 0),
+      };
+    };
+
+    const clampCircleToViewport = () => {
+      const { minX, maxX, minY, maxY } = getCircleBounds(true);
       circleX = Math.max(minX, Math.min(maxX, circleX));
       circleY = Math.max(minY, Math.min(maxY, circleY));
     };
@@ -991,6 +1008,7 @@ const jsonLd = {
       stopDrift();
       if (dragging || Math.hypot(circleX, circleY) <= 6) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      refreshAvatarHome();
 
       const RESTITUTION = 0.74;
       const WALL_FRICTION = 0.94;
@@ -1031,12 +1049,7 @@ const jsonLd = {
         circleX += velX * dt;
         circleY += velY * dt;
 
-        // Negative inset compensates for ~9.5px transparent button + SVG padding so the drawn ring kisses the screen edge
-        const pad = -9;
-        const minX = pad - homeLeft;
-        const maxX = window.innerWidth - pad - homeW - homeLeft;
-        const minY = pad - homeTop;
-        const maxY = window.innerHeight - pad - homeH - homeTop;
+        const { minX, maxX, minY, maxY } = getCircleBounds(true);
 
         if (circleX <= minX) {
           circleX = minX;
@@ -1131,11 +1144,7 @@ const jsonLd = {
       if (Math.hypot(dx, dy) > 4) moved = true;
       if (!moved) return;
 
-      const pad = -9;
-      const minX = pad - homeLeft;
-      const maxX = window.innerWidth - pad - homeW - homeLeft;
-      const minY = pad - homeTop;
-      const maxY = window.innerHeight - pad - homeH - homeTop;
+      const { minX, maxX, minY, maxY } = getCircleBounds(false);
 
       const rawX = baseX + dx;
       const rawY = baseY + dy;
@@ -1590,8 +1599,8 @@ const jsonLd = {
       // Support native @3x Retina on iOS Safari (capping at 2 makes 3x iPhones upscale blurrily)
       const dpr = Math.min(window.devicePixelRatio || 1, 3);
       const rect = doodleCanvas.getBoundingClientRect();
-      const w = Math.max(1, rect.width || window.innerWidth);
-      const h = Math.max(1, rect.height || window.innerHeight);
+      const w = Math.max(1, rect.width || document.documentElement.clientWidth || window.innerWidth);
+      const h = Math.max(1, rect.height || document.documentElement.clientHeight || window.innerHeight);
       const targetW = Math.round(w * dpr);
       const targetH = Math.round(h * dpr);
       const resized = doodleCanvas.width !== targetW || doodleCanvas.height !== targetH;
@@ -1760,6 +1769,12 @@ const jsonLd = {
       scheduleDraw();
       updateMeter();
     });
+    // Prevent iOS Safari pinch-zoom from hijacking 2-finger drawing or fitting-sheet interactions
+    document.addEventListener("gesturestart", (e) => {
+      if (activeStrokes.size > 0 || canvasWrap?.dataset.overflow === "false") {
+        e.preventDefault();
+      }
+    });
 
     enableSecretBlueInk = () => {
       secretBlueUnlocked = true;
@@ -1850,7 +1865,6 @@ const jsonLd = {
       pxToCm = coarseQuery.matches ? 0.016 : 0.02;
     });
     window.addEventListener("resize", scheduleResizeSync);
-    window.visualViewport?.addEventListener("resize", scheduleResizeSync);
     window.addEventListener("hrvs:themechange", () => {
       refreshColors();
       syncInkLabel();
@@ -2578,6 +2592,8 @@ const jsonLd = {
   .draft-tag {
     color: var(--note);
     font-size: 0.86em;
+    display: inline-block;
+    white-space: nowrap;
   }
 
   .writing-link :global(.item-line) {
@@ -3045,9 +3061,13 @@ const jsonLd = {
       padding: 3rem clamp(1.1rem, 5vw, 2rem) 2.8rem;
     }
 
-    /* Lock single-finger panning when sheet fits, while keeping pinch-zoom available */
+    /* Lock panning & pinch-zoom when sheet fits; allow vertical scroll only when overflowing */
     .canvas[data-overflow="false"] {
-      touch-action: pinch-zoom;
+      touch-action: none;
+    }
+
+    .canvas[data-overflow="true"] {
+      touch-action: pan-y;
     }
 
     .note-font {
