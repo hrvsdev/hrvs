@@ -2898,7 +2898,11 @@ const jsonLd = {
   }
 
   .credits-note {
-    margin-top: 0.65rem;
+    position: absolute;
+    top: calc(100% + 0.65rem);
+    left: 0;
+    right: 0;
+    padding-bottom: 1.5rem;
     display: grid;
     gap: 0.2rem;
     font-size: 0.94rem;
@@ -3094,14 +3098,6 @@ const jsonLd = {
   }
 
   @media (min-width: 1024px) {
-    .credits-note {
-      position: absolute;
-      top: calc(100% + 0.65rem);
-      left: 0;
-      margin-top: 0;
-      max-width: 100%;
-    }
-
     .note {
       position: absolute;
       width: max-content;
