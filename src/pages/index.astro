@@ -295,6 +295,44 @@ const jsonLd = {
           <button type="button" class="subtle-action" id="theme-toggle" aria-label="Switch color theme">
             light
           </button>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            class="subtle-action"
+            id="credits-toggle"
+            aria-expanded="false"
+            aria-controls="credits-note"
+          >
+            not my idea
+          </button>
+        </div>
+
+        <div class="credits-note" id="credits-note" role="region" aria-label="Credits" hidden>
+          <p>
+            <a
+              href="https://x.com/itsnoahd/status/2129991582728479076"
+              target="_blank"
+              rel="noopener"
+              class="credits-link"
+            >@itsnoahd</a>{" "}
+            drew a joke about{" "}
+            <a
+              href="https://x.com/darnfish/status/2129761852192375240"
+              target="_blank"
+              rel="noopener"
+              class="credits-link"
+            >@darnfish</a>’s “design engineers be like”. i took it as a spec.
+          </p>
+          <p>
+            <a
+              href="https://x.com/lochieaxon/status/2129997968485032281"
+              target="_blank"
+              rel="noopener"
+              class="credits-link"
+            >@lochieaxon</a>{" "}
+            got there first:{" "}
+            <a href="https://lochie.me" target="_blank" rel="noopener" class="credits-link">lochie.me</a>
+          </p>
         </div>
       </footer>
     </article>
@@ -658,6 +696,31 @@ const jsonLd = {
     }
   });
 
+  const creditsToggle = document.getElementById("credits-toggle") as HTMLButtonElement | null;
+  const creditsNote = document.getElementById("credits-note");
+
+  const setCreditsOpen = (open: boolean) => {
+    if (!creditsToggle || !creditsNote) return;
+    creditsToggle.setAttribute("aria-expanded", String(open));
+    creditsNote.hidden = !open;
+    requestAnimationFrame(syncOverflowState);
+    if (open && !isWide()) {
+      requestAnimationFrame(() => creditsNote.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+    }
+  };
+
+  creditsToggle?.addEventListener("click", () => {
+    setCreditsOpen(Boolean(creditsNote?.hidden));
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && creditsNote && !creditsNote.hidden) {
+      const hadFocusInside = creditsNote.contains(document.activeElement);
+      setCreditsOpen(false);
+      if (hadFocusInside) creditsToggle?.focus();
+    }
+  });
+
   const bioRow = document.getElementById("bio-row");
   const codePhrase = document.getElementById("code-phrase");
   const ghostRow = document.getElementById("ghost-row");
@@ -744,8 +807,7 @@ const jsonLd = {
     "keydown",
     (e) => {
       if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        const active = document.activeElement;
-        const ownsTab = active === codePhrase || (pointerHoveringCode && (!active || active === document.body));
+        const ownsTab = document.activeElement === codePhrase || pointerHoveringCode;
         if (suggestionState === "preview" && ownsTab) {
           e.preventDefault();
           e.stopPropagation();
@@ -2774,6 +2836,7 @@ const jsonLd = {
   }
 
   .footer {
+    position: relative;
     margin-top: 3.5rem;
   }
 
@@ -2828,6 +2891,53 @@ const jsonLd = {
 
   .subtle-action:hover {
     color: var(--fg);
+  }
+
+  .subtle-action[aria-expanded="true"] {
+    color: var(--note);
+  }
+
+  .credits-note {
+    margin-top: 0.65rem;
+    display: grid;
+    gap: 0.2rem;
+    font-size: 0.94rem;
+    line-height: 1.48;
+    color: var(--muted);
+    user-select: text;
+    -webkit-user-select: text;
+    animation: credits-in 0.22s var(--ease);
+  }
+
+  .credits-note[hidden] {
+    display: none;
+  }
+
+  .credits-link {
+    color: var(--fg);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    text-decoration-color: color-mix(in srgb, var(--note) 55%, transparent);
+    transition:
+      color 0.2s var(--ease),
+      text-decoration-color 0.2s var(--ease);
+  }
+
+  .credits-link:hover {
+    color: var(--note);
+    text-decoration-color: var(--note);
+  }
+
+  @keyframes credits-in {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   .note {
@@ -2984,6 +3094,14 @@ const jsonLd = {
   }
 
   @media (min-width: 1024px) {
+    .credits-note {
+      position: absolute;
+      top: calc(100% + 0.65rem);
+      left: 0;
+      margin-top: 0;
+      max-width: 100%;
+    }
+
     .note {
       position: absolute;
       width: max-content;
